@@ -117,11 +117,12 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:32px}
 .c0{color:#d0312d}.c1{color:#c98600}.c2{color:#1d63c9}.c3{color:#1c1c1c}
 .t.fake{color:#1f8a46;justify-content:center;padding:0;font-size:calc(var(--tw)*.75)}
 .t.wild::after{content:'★';position:absolute;top:1px;right:2px;font-size:38%;color:#d4a000}
+.stbtn{cursor:pointer;background:linear-gradient(#ffd877,#e0a52b)!important;color:#2a1700!important;font-weight:800;border:1px solid #8a5a10!important;animation:pulse 1.2s infinite}
 .tmr{font-weight:800;color:#fff;background:#2f6ea0;border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}.tmr.low{background:#c0262d;animation:pulse 1s infinite}
 .t.ok{background:linear-gradient(#f4fff2,#cdeec6)}.t.okp{background:linear-gradient(#f1f8ff,#c7def5)}
 .t.back{background:repeating-linear-gradient(45deg,#1f6b45 0 6px,#195a3a 6px 12px);color:var(--gold,#f2c14e);justify-content:center;padding:0;gap:4%;box-shadow:0 2px 0 #0f3a26,0 3px 5px rgba(0,0,0,.35),inset 0 0 0 2px rgba(242,193,78,.7)}
 .t.back b{font-size:calc(var(--tw)*.55)}.t.back span{font-size:calc(var(--tw)*.2);font-weight:800;letter-spacing:.06em;color:#fff}
-.t.hint{box-shadow:0 0 0 2px #2fd36b,0 3px 5px rgba(0,0,0,.35)}.t.hint::before{content:'';position:absolute;bottom:calc(var(--tw)*-.22);left:50%;transform:translateX(-50%);width:calc(var(--tw)*.24);height:calc(var(--tw)*.24);min-width:6px;min-height:6px;border-radius:50%;background:#e8262d;box-shadow:0 0 0 2px #fff,0 1px 3px rgba(0,0,0,.5);z-index:2}
+.t.hint{overflow:hidden}.t.hint::before{content:'';position:absolute;left:0;right:0;bottom:0;height:20%;background:linear-gradient(#ff4a4f,#d0141b);z-index:0}
 .t.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 6px 10px rgba(0,0,0,.4)}
 .cd .t{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(.6);opacity:.3}}
 .ghost{position:fixed;pointer-events:none;z-index:40;transform:scale(1.08) rotate(-3deg);box-shadow:0 12px 24px rgba(0,0,0,.45)}
@@ -488,7 +489,7 @@ function beep(f,d){if(!snd)return;try{actx=actx||new(window.AudioContext||window
 function afterState(){mySeat=G.seats.findIndex(p=>p.id===me.id);
   if(selId!=null&&!myHand().includes(selId))selId=null;
   syncLayout();processJoins();maybeBot();deriveEvents();
-  if(myTurn()&&G.phase==='play'&&(!snap||snap.k!==turnKey()))snap={k:turnKey(),g:clone(G),side:false};
+  if(myTurn()&&G.phase==='play'&&(!snap||snap.k!==turnKey()))snap={k:turnKey(),g:clone(G),side:false,lay:layout?layout.s.slice():null};
   if(G.status==='playing'){const dc=G.discards.reduce((a,d)=>a+d.length,0),mc=G.melds.length,mt=myTurn(),k=G.created+':'+G.round;
     if(prevS.k===k){if(mc>prevS.mc)beep(784,.14);else if(dc>prevS.dc)beep(330,.06);if(mt&&!prevS.mt)setTimeout(()=>beep(660,.1),120)}
     prevS={k,dc,mc,mt}}
@@ -589,7 +590,7 @@ function rulesHTML(){return`<ul class="rules">
   <li>Seri: aynı renk ardışık en az 3 taş. 12-13-1 geçerli değildir. Grup: aynı sayı, farklı renkte 3–4 taş.</li>
   <li>Seri açmak için perlerin toplamı en az 101, çift açmak için en az 5 çift gerekir. <b>Katlamalı</b>da senden önce biri X ile seri açtıysa en az X+1, N çift açtıysa en az N+1 çift açmalısın.</li>
   <li>Bir oyuncu ya sadece seri ya sadece çift açar. Çift açan seriye işleyebilir, seri açan masadaki çiftlere çift işleyebilir. İşleme için el açmış olmak gerekir.</li>
-  <li>Soldan taşı yalnızca elini açacaksan ya da işleyeceksen alabilirsin; aynı tur kullanmalısın. Kullanamayacaksan alamazsın; aldıysan ve vazgeçtiysen Taşı bırak ile geri bırakıp ortadan çekersin.</li>
+  <li>Soldan taşı yalnızca elini açacaksan ya da işleyeceksen alabilirsin; aynı tur kullanmalısın. Kullanamayacaksan alamazsın; aldıysan ve vazgeçtiysen Aldığın taşı geri bırak butonuyla geri bırakıp ortadan çekersin.</li>
   <li>El açtıysan ve okeyin yerini tutan taş elindeyse yerdeki okeyi alabilirsin.</li>
   <li>Eli biten −101 yazar. Açmayan 202, açan elindeki taşların toplamını yazar. Elde kalan okey 101 sayılır. Çift açanın cezası 2 kattır.</li>
   <li>Okey atarak biterse cezalar 2 kat olur: açmayan 404, açan elindekinin 2 katı (çift açan 4 katı), biten −202.</li>
@@ -636,13 +637,13 @@ function statusText(){if(G.status!=='playing')return'El bitti';const t=G.turn;
   if(t!==mySeat)return`${esc(nm(G,t))} oynuyor…`;
   if(G.phase==='draw')return'Sıra sende: ortadan çek ya da soldakinin taşını al';
   if(sideLocked(G,mySeat))return'Soldan aldığın taşı bu tur kullan ya da Taşı bırak';
-  if(selId!=null&&G.melds.length&&!isWild(selId)&&islek(G,selId))return G.opened[mySeat]?'Bu taş masaya işlenebilir: pere dokun':'Dikkat: bu taş masadaki bir pere işlenebilir';
+  if(O().yardim&&selId!=null&&G.opened[mySeat]&&G.melds.length&&!isWild(selId)&&islek(G,selId))return'Bu taş masaya işlenebilir: pere dokun';
   return selId!=null?'Taşı atmak için atma yerine dokun':'Taşı seç, atma yerine dokun';}
 function renderGame(){const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(b+k)%n,mt=myTurn(),play=mt&&G.phase==='play',opened=mySeat>=0&&G.opened[mySeat],yd=o.yardim;
   let R=null,T=null,L=null;if(n===2)T=rel(1);else if(n===3){R=rel(1);L=rel(2)}else{R=rel(1);T=rel(2);L=rel(3)}
   const prev=prevSeat(b),corner={tl:null,tr:null,bl:prev,br:mySeat>=0?b:null};
   if(n===4){corner.tl=T;corner.tr=R}else if(n===3)corner.tr=R;
-  const canIsle=play&&opened&&selId!=null;
+  const canIsle=play&&opened&&selId!=null&&yd;
   const mHTML=(m,i)=>`<div class="meld${canIsle&&m.t!=='pair'?' drop':''}" data-mi="${i}">${m.ids.map(id=>tileHTML(id,'sm')).join('')}</div>`;
   const groups=G.seats.map((p,s)=>{const ms=G.melds.map((m,i)=>({m,i})).filter(x=>x.m.o===s).sort((a,b)=>(a.m.t==='pair')-(b.m.t==='pair'));if(!ms.length)return'';
     const lab=G.opened[s]?` (${G.opened[s]==='p'?G.openPts[s]+' çift':G.openPts[s]+' p.'})`:'';
@@ -670,13 +671,13 @@ function renderGame(){const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(b+k)%n,mt=m
    ${cdHTML(corner.bl,'bl')}
    <div class="me">${mySeat>=0?`<div class="cnt" title="Istakada yan yana dizili geçerli perlerin anlık toplamı"><b>${lv.total}</b><small>Puan${lv.mode==='cift'?' ×2':lv.pairs&&lv.mode==='per'?` · ${lv.pairs}ç`:''}</small></div>
      <div class="who2"><b>${esc(me.name)}</b> · ${myHand().length} taş · ${G.scores[mySeat]} ceza${opened?` <span class="tag op">${opened==='p'?'çift açtın':'açtın'}</span>`:''}${G.gost[mySeat]?' <span class="tag">gösterge</span>':''}</div>`:''}
-     <div class="st">${statusText()}${G.status==='playing'&&G.turn===mySeat?' <span class="tmr"></span>':''}</div></div>
+     ${mySeat>=0&&mt&&sideLocked(G,mySeat)?'<button class="st stbtn" data-a="giveback">Aldığın taşı geri bırak <span class="tmr"></span></button>':`<div class="st">${statusText()}${G.status==='playing'&&G.turn===mySeat?' <span class="tmr"></span>':''}</div>`}</div>
    ${cdHTML(corner.br,'br',true)}
   </div>
   ${mySeat>=0?`<div class="acts">
     <button class="btn pri" data-a="seriac" ${play&&opened!=='p'?'':'disabled'}>Seri aç</button>
     <button class="btn pri" data-a="ciftac" ${play&&(opened!=='s'||pairArea)?'':'disabled'}>Çift aç</button>
-    ${mySeat>=0&&mt&&sideLocked(G,mySeat)?'<button class="btn" data-a="giveback">Taşı bırak</button>':''}<button class="btn" data-a="undo" ${canUndo?'':'disabled'}>Geri topla</button>
+    <button class="btn" data-a="undo" ${canUndo?'':'disabled'}>Geri topla</button>
     ${yd?`<button class="btn" data-a="isle" ${play&&opened?'':'disabled'}>Taşları işle</button>`:''}
     ${canInd(G,mySeat)?'<button class="btn" data-a="gost">Gösterge yap</button>':''}
     <button class="btn nw" data-a="arrP">Çift diz</button><button class="btn nw" data-a="arrS">Seri diz</button></div>
@@ -757,7 +758,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-08-2';
+const BUILD='2026-12-08-5';
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
@@ -804,18 +805,18 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
    case'chat':chatToggle();break;
    case'snd':snd=!snd;ls.set('okey101:snd',snd?'1':'0');if(snd)beep(660,.08);render();break;
    case'draw':if(myTurn()&&G.phase==='draw')act(drawPile);break;
-   case'take':{const pre=clone(G);if(act(takeSide)){preSide={k:turnKey(),g:pre};snap={k:turnKey(),g:clone(G),side:false}};break}
+   case'take':{const pre=clone(G);if(act(takeSide)){preSide={k:turnKey(),g:pre};snap={k:turnKey(),g:clone(G),side:false,lay:layout?layout.s.slice():null}};break}
    case'seriac':{const rg=seriGroups(),gs=G.opened[mySeat]?rg:(rg.length&&ptsOf(rg)>=reqSeri(G)?rg:bestSeri());if(act((g,s)=>{if(!g.opened[s])return openHand(g,s,gs);if(!gs.length)return'Istakada açılacak seri yok';for(const m of gs){const e=placeMeld(g,s,m);if(e)return e;if(g.status!=='playing')break}}))selId=null;break}
    case'ciftac':{const rc=ciftGroups(),gs=G.opened[mySeat]?rc:(rc.length+(G.gost[mySeat]?1:0)>=reqCift(G)?rc:bestCift());if(act((g,s)=>{if(!g.opened[s])return openHand(g,s,gs);if(!gs.length)return'Istakada çift yok (çiftleri aralarında boşlukla diz)';for(const m of gs){const e=placeMeld(g,s,m);if(e)return e;if(g.status!=='playing')break}}))selId=null;break}
    case'giveback':if(myTurn()&&sideLocked(G,mySeat)){if(preSide&&preSide.k===turnKey()){const g=clone(preSide.g);g.sideBan=true;preSide=null;snap=null;commit(g)}else act((g,s)=>{undoSide(g,s)});toast('Taşı bıraktın, ortadan çek')}break;
-   case'undo':if(myTurn()&&snap&&snap.k===turnKey()){const g=clone(snap.g);if(snap.side){g.sideBan=true;snap=null}commit(g)}break;
+   case'undo':if(myTurn()&&snap&&snap.k===turnKey()){const g=clone(snap.g);if(snap.lay&&layout){layout.s=snap.lay.slice();ls.set(lkey(),JSON.stringify(layout.s))}if(snap.side){g.sideBan=true;snap=null}commit(g)}break;
    case'isle':isleAll();break;
    case'gost':act(showInd);break;
    case'arrS':if(layout)arrange(findSeries(myHand()));break;
    case'arrP':if(layout)arrange(findPairs(myHand()));break}});
 app.addEventListener('change',e=>{const el=e.target.closest('[data-o]');if(el)setOpt(el.dataset.o,+el.value)});
 app.addEventListener('dblclick',e=>{const t=e.target.closest('.rack .t');if(!t||!G)return;const id=+t.dataset.id;if(!isWild(id)||Date.now()-lastFlip<600)return;lastFlip=Date.now();unflip.has(id)?unflip.delete(id):unflip.add(id);selId=null;render()});
-app.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.matches('[data-a="take"]')){e.preventDefault();const pre=clone(G);if(act(takeSide)){preSide={k:turnKey(),g:pre};snap={k:turnKey(),g:clone(G),side:false}}}else if(e.target.id==='myDisc'){e.preventDefault();doDiscard(selId)}});
+app.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;if(e.target.matches('[data-a="take"]')){e.preventDefault();const pre=clone(G);if(act(takeSide)){preSide={k:turnKey(),g:pre};snap={k:turnKey(),g:clone(G),side:false,lay:layout?layout.s.slice():null}}}else if(e.target.id==='myDisc'){e.preventDefault();doDiscard(selId)}});
 app.addEventListener('submit',e=>{e.preventDefault();const v=(document.getElementById('jc').value||'').trim();const n=(document.getElementById('nm')?.value||'').trim().slice(0,16);if(!n){toast('Önce adını yaz');return}me.name=n;ls.set('okey101:name',n);enterRoom(v)});
 app.addEventListener('pointerdown',e=>{const t=e.target.closest('.rack .t');if(!t||e.button>0)return;e.preventDefault();drag={id:+t.dataset.id,x:e.clientX,y:e.clientY,el:t,moved:false,gh:null}});
 window.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
