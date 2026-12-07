@@ -118,6 +118,8 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:32px}
 .t.fake{color:#1f8a46;justify-content:center;padding:0;font-size:calc(var(--tw)*.75)}
 .t.wild::after{content:'★';position:absolute;top:1px;right:2px;font-size:38%;color:#d4a000}
 .t.ok{background:linear-gradient(#f4fff2,#cdeec6)}.t.okp{background:linear-gradient(#f1f8ff,#c7def5)}
+.t.back{background:repeating-linear-gradient(45deg,#1f6b45 0 6px,#195a3a 6px 12px);color:var(--gold,#f2c14e);justify-content:center;padding:0;gap:4%;box-shadow:0 2px 0 #0f3a26,0 3px 5px rgba(0,0,0,.35),inset 0 0 0 2px rgba(242,193,78,.7)}
+.t.back b{font-size:calc(var(--tw)*.55)}.t.back span{font-size:calc(var(--tw)*.2);font-weight:800;letter-spacing:.06em;color:#fff}
 .t.hint{box-shadow:0 0 0 2px #39c46a,0 3px 5px rgba(0,0,0,.35)}
 .t.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 6px 10px rgba(0,0,0,.4)}
 .cd .t{animation:pop .22s ease-out}@keyframes pop{from{transform:scale(.6);opacity:.3}}
@@ -547,7 +549,9 @@ function setOpt(k,v){hostAct(g=>{if(k==='mod'&&g.status!=='lobby')return false;g
   if(g.status==='roundEnd'||g.status==='over')g.status=g.round>=g.opt.elSayisi?'over':'roundEnd';ls.set('okey101:opt2',JSON.stringify(g.opt))})}
 
 /* ---------- çizim ---------- */
-function tileHTML(id,cl=''){if(id>=104)return`<div class="t fake ${cl}" data-id="${id}">♣</div>`;
+let unflip=new Set(),lastTap={id:-1,t:0};
+function tileHTML(id,cl='',rack){if(id>=104)return`<div class="t fake ${cl}" data-id="${id}">♣</div>`;
+  if(rack&&G&&G.ind!=null&&isWild(id)&&!unflip.has(id))return`<div class="t back${selId===id?' sel':''} ${cl}" data-id="${id}" title="Okey (düz çevirmek için iki kez dokun)"><b>★</b><span>OKEY</span></div>`;
   const t=raw(id);return`<div class="t c${t.c}${G&&G.ind!=null&&isWild(id)?' wild':''}${selId===id?' sel':''} ${cl}" data-id="${id}"><b>${t.n}</b><i></i></div>`}
 function render(){if(drag&&drag.moved){needRender=true;return}needRender=false;
   if(!G)return renderLobby();if(G.status==='lobby')return renderRoom();renderGame()}
@@ -625,7 +629,7 @@ function renderGame(){const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(b+k)%n,mt=m
   const canUndo=mt&&snap&&snap.k===turnKey()&&(snap.side||JSON.stringify(snap.g.melds)!==JSON.stringify(G.melds));
   const pairArea=G.melds.some(m=>m.t==='pair'&&m.o!==mySeat);
   const lv=mySeat>=0?rackLive():{total:0,pairs:0,ok:new Map(),mode:'per'};
-  const rack=layout?`<div class="rack">${layout.s.map((id,i)=>`<div class="slot" data-i="${i}">${id!==null?tileHTML(id,(hintSet.has(id)?'hint ':'')+(lv.ok.get(id)==='pair'?'okp':lv.ok.has(id)?'ok':'')):''}</div>`).join('')}</div>`:'';
+  const rack=layout?`<div class="rack">${layout.s.map((id,i)=>`<div class="slot" data-i="${i}">${id!==null?tileHTML(id,(hintSet.has(id)?'hint ':'')+(lv.ok.get(id)==='pair'?'okp':lv.ok.has(id)?'ok':''),true):''}</div>`).join('')}</div>`:'';
   app.innerHTML=`<div class="stage"><div class="bar"><span class="info">${online?'Oda '+esc(G.code)+' · ':''}${n} Oyuncu</span><span class="row btns" style="gap:6px">${chatBtn()}<button class="mini" data-a="rules">Kurallar</button><button class="mini" data-a="snd">Ses ${snd?'açık':'kapalı'}</button><button class="mini" data-a="leave">Masadan kalk</button></span></div>
   <div class="tbl">
    ${cdHTML(corner.tl,'tl')}<div class="a-top">${T!=null?plHTML(T,'top'):''}</div>${cdHTML(corner.tr,'tr')}
@@ -683,9 +687,9 @@ function chatReset(){if(unChat)unChat();unChat=null;chatMsgs=[];evMsgs=[];unread
 function listenChat(c){if(!fdb)return;chatPrimed=0;try{const q=fdb.ref(`rooms/${c}/chat`).limitToLast(60);const qf=sn=>{
   chatMsgs=Object.entries(sn.val()||{}).map(([id,m])=>Object.assign({id},m)).filter(m=>m&&m.text).sort((a,b)=>(a.at||0)-(b.at||0));if(!chatPrimed){chatPrimed=1;chatMsgs.forEach(m=>{seen.add(m.id);const r=botReply(m);if(r)seen.add(r.id)})}chatChanged()};q.on('value',qf,()=>{});unChat=()=>q.off('value',qf)}catch(e){}}
 const botSeats=()=>G?G.seats.map((p,s)=>p.bot?s:-1).filter(s=>s>=0):[];
-function botSay(key,arr,exclude,at){const bs=botSeats().filter(s=>s!==exclude);if(!bs.length||hsh(key+'p')%100>65)return;
+function botSay(key,arr,exclude,at){return;const bs=botSeats().filter(s=>s!==exclude);if(!bs.length||hsh(key+'p')%100>65)return;
   const s=bs[hsh(key+'s')%bs.length];evMsgs.push({id:'b'+key,name:G.seats[s].name,bot:true,text:pick(arr,key),at:at+900})}
-function botAs(key,arr,s,at){if(s<0||!G.seats[s]||!G.seats[s].bot||hsh(key+'p')%100>70)return;evMsgs.push({id:'b'+key,name:G.seats[s].name,bot:true,text:pick(arr,key),at:at+900})}
+function botAs(key,arr,s,at){return;if(s<0||!G.seats[s]||!G.seats[s].bot||hsh(key+'p')%100>70)return;evMsgs.push({id:'b'+key,name:G.seats[s].name,bot:true,text:pick(arr,key),at:at+900})}
 function seatOf(line){let best=-1,L=0;(G.seats||[]).forEach((p,s)=>{if(line.startsWith(p.name)&&p.name.length>L){best=s;L=p.name.length}});return best}
 function deriveEvents(){if(!G||!G.seats)return;const k=G.code+':'+G.created;
   if(evState.k!==k){evState={k,n:G.logN||0,st:G.status};return}
@@ -704,7 +708,7 @@ function deriveEvents(){if(!G||!G.seats)return;const k=G.code+':'+G.created;
     else if(r.w>=0)botSay(key,[`Tebrikler ${G.seats[r.w].name}!`,'Elin açılmıştı zaten, helal olsun.','Bir dahakine biz de varız.'],r.w,now);
     else botSay(key,['Taşlar bitti, kimse bitiremedi.','Herkes ceza yedi bu el.'],-1,now)}
   evState.st=G.status;if(evMsgs.length>80)evMsgs=evMsgs.slice(-80);chatChanged()}
-function botReply(m){if(m.bot||m.sys||!botSeats().length||hsh(m.id+'r')%100>55)return null;const t=m.text.toLocaleLowerCase('tr');
+function botReply(m){return null;if(m.bot||m.sys||!botSeats().length||hsh(m.id+'r')%100>55)return null;const t=m.text.toLocaleLowerCase('tr');
   const arr=/selam|merhaba|sa\b|naber/.test(t)?['Aleyküm selam!','Selam, hoş geldin!','Merhaba, nasılsın?']:/çay/.test(t)?['Çaylar geliyor!','Bir çay da bana.']:/şans|bol/.test(t)?['Sağ ol, sana da!','Şans bizden yana bugün.']:/hadi|çabuk|hızlı/.test(t)?['Geliyorum, düşünüyorum.','Acele işe şeytan karışır.']:['Haklısın.','Hı hı, oynayalım bakalım.','Güzel dedin.','Bakalım ne olacak.'];
   const bs=botSeats().filter(x=>G.seats[x].id!==m.uid);if(!bs.length)return null;const s=bs[hsh(m.id+'w')%bs.length];return{id:'re'+m.id,name:G.seats[s].name,bot:true,text:pick(arr,m.id),at:(m.at||0)+1500}}
 function allMsgs(){const now=Date.now(),out=[...chatMsgs,...evMsgs];chatMsgs.forEach(m=>{const r=botReply(m);if(r)out.push(r)});
@@ -775,7 +779,9 @@ window.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.moved){if(Mat
   const gh=drag.el.cloneNode(true);gh.classList.add('ghost');gh.classList.remove('sel');gh.style.width=r.width+'px';gh.style.height=r.height+'px';document.body.appendChild(gh);drag.gh=gh;drag.el.style.opacity='.3'}
   drag.gh.style.left=(e.clientX-drag.ox)+'px';drag.gh.style.top=(e.clientY-drag.oy)+'px'});
 function endDrag(e,cancel){if(!drag)return;const d=drag;drag=null;
-  if(!d.moved){if(!cancel)tapTile(d.id);else render();return}
+  if(!d.moved){if(cancel){render();return}const now=Date.now();
+    if(lastTap.id===d.id&&now-lastTap.t<400&&G&&isWild(d.id)){lastTap={id:-1,t:0};unflip.has(d.id)?unflip.delete(d.id):unflip.add(d.id);selId=null;render();return}
+    lastTap={id:d.id,t:now};tapTile(d.id);return}
   d.gh.remove();if(!cancel){const tg=document.elementFromPoint(e.clientX,e.clientY);
     const slot=tg&&tg.closest('.slot'),md=tg&&tg.closest('#myDisc'),ml=tg&&tg.closest('.board .meld');
     if(md){doDiscard(d.id);return}
