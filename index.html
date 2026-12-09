@@ -676,6 +676,29 @@ html.rotp .gpop .onl{max-height:50vw}
 .gate .gsel option{background:#fff;color:#111}.gate .gsel:not(.lt) option{background:#0d1530;color:#fff}.gate .gsel option:checked{background:#f2c14e;color:#2a1a04}
 .vcn{display:inline-flex;align-items:center;font:700 12px Rubik,sans-serif;color:#7dff9b;padding:0 4px;white-space:nowrap}.gate .vcbar .vcn{font-size:max(8px,1.15cqw)}
 .chat .ch-h{cursor:move;touch-action:none;user-select:none}.chat .ch-grip{font-style:normal;opacity:.6;margin-right:6px;font-size:1.1em}.chat.drag{opacity:.92;box-shadow:0 18px 40px rgba(0,0,0,.7)}
+.gpop .bsel{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.gpop .bsel-it{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1px solid #ffffff22;background:#0a1028;color:#fff;cursor:pointer;font:600 14px Rubik,sans-serif;text-align:left}.gpop .bsel-it i{width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid #c9a24a;background:#cfe3f2;flex:none}.gpop .bsel-it i svg{width:100%;height:100%;display:block}.gpop .bsel-it small{margin-left:auto;opacity:.7;font-size:11px}.gpop .bsel-it:hover:not(:disabled){border-color:#f2c14e;background:#1a1f3a}.gpop .bsel-it:disabled{opacity:.45;cursor:default}
+
+@media (pointer:coarse){
+ html body .stage .bar .btns{top:7.4%!important;height:8%!important;left:auto!important;width:auto!important;right:1.8%!important;gap:calc(.45*var(--u))!important;pointer-events:auto}
+ html body .stage .bar .btns .mini{font-size:clamp(13px,calc(1.55*var(--u)),20px)!important;padding:0 calc(.75*var(--u))!important;min-width:calc(3.6*var(--u));justify-content:center}
+ html body .stage .bar .btns [data-a="hist"]{margin-right:0!important}
+ html body .stage .bar .btns .chatb svg{width:calc(2*var(--u));height:calc(1.8*var(--u));min-width:16px;min-height:14px}
+ html body .stage .bar .btns .badge{font-size:11px!important}
+ .gate.g3 .gback.tm{top:8.2%!important;height:6.4%!important;font-size:max(13px,1.9cqw)!important;width:30%!important}
+ .gate.g3 .vcbar{top:15.6%!important;height:6.4%!important}
+ .gate.g3 .vcbar .mini,.gate.g3 .vcbar span,.gate.g3 .vcbar .vcn{font-size:max(13px,1.7cqw)!important}
+ .gate.g3 .chatwrap{top:15.6%!important;height:6.4%!important}
+ .gate.g3:has(.vcbar) .chatwrap{top:23%!important}
+ .gate.g3 .chatwrap .chatb{font-size:max(13px,1.8cqw)!important;padding:0 2cqw!important}
+ .gate.g3 .chatwrap .chatb svg{width:2.4cqw;height:2.2cqw;min-width:16px;min-height:14px}
+ #chat .ch-h .mini{min-width:40px;min-height:36px;font-size:16px}
+ #chat .ch-f input,#chat .ch-f .btn{min-height:44px;font-size:16px}
+}
+html.rotp #chat.kb{left:8px!important}
+
+#updb{position:fixed;left:50%;top:6px;width:max-content;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:99px;background:#101634f2;border:1px solid #c9a24a;color:#ffe29a;font:600 13px Rubik,sans-serif;box-shadow:0 4px 16px #0008;white-space:nowrap}
+#updb button{border:0;border-radius:99px;padding:6px 12px;background:linear-gradient(#f7d77a,#c9952f);color:#2a1a04;font:700 13px Rubik,sans-serif;cursor:pointer}
+#updb span{white-space:normal;line-height:1.3}#updb button{flex:none;white-space:nowrap}#updb .ub-x{background:#ffffff1a;color:#ffe29a;padding:6px 10px}#updb{max-width:min(92%,640px);border-radius:14px}
 </style>
 
 <div class="wrap" id="app"><div class="card"><h1>101 Okey</h1><p class="sub">Masa hazırlanıyor…</p></div></div>
@@ -1073,9 +1096,12 @@ function rotRulesList(){if(rotRules)return rotRules;rotRules=[];for(const sh of 
   const walk=list=>{for(const r of list){if(r.media&&r.conditionText!==undefined||r.type===4){const t=(r.media&&r.media.mediaText)||'';
     let on=null;if(/min-aspect-ratio/.test(t)||/min-width:\s*(641|701)px/.test(t))on='all';else if(/max-width:\s*(600|640|700)px/.test(t)||/orientation:\s*portrait/.test(t))on='not all';
     if(on)rotRules.push({r,orig:t,on});if(r.cssRules)walk(r.cssRules)}else if(r.cssRules)walk(r.cssRules)}};walk(rs)}return rotRules}
-function updRot(){const want=!!ROT_MQ.matches;if(want===isRotP())return;
+let kbOT=null;const kbFreeze=()=>{const a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&matchMedia('(pointer:coarse)').matches&&(!screen.orientation||screen.orientation.type===kbOT))};
+addEventListener('focusin',e=>{const t=e.target;if(!t||(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'))return;kbOT=screen.orientation&&screen.orientation.type;if(t.closest&&t.closest('#chat'))document.getElementById('chat').classList.add('kb')});
+addEventListener('focusout',e=>{const c=document.getElementById('chat');if(c)c.classList.remove('kb');setTimeout(()=>{if(kbFreeze())return;setRV();const was=isRotP();updRot();if(was!==isRotP()&&G)try{render()}catch(_){}},350)});
+function updRot(){if(kbFreeze())return;const want=!!ROT_MQ.matches;if(want===isRotP())return;
   document.documentElement.classList.toggle('rotp',want);for(const x of rotRulesList()){try{x.r.media.mediaText=want?x.on:x.orig}catch(e){}}}
-function setRV(){const r=document.documentElement.style;r.setProperty('--rw',innerHeight+'px');r.setProperty('--rh',innerWidth+'px')}
+function setRV(){if(kbFreeze())return;const r=document.documentElement.style;r.setProperty('--rw',innerHeight+'px');r.setProperty('--rh',innerWidth+'px')}
 setRV();addEventListener('resize',()=>{setRV();updRot()});addEventListener('orientationchange',()=>setTimeout(()=>{setRV();updRot()},300));if(window.visualViewport)visualViewport.addEventListener('resize',setRV);
 /* ===== Market / ikram & hediye (yalnızca insan tıklamasıyla gönderilir; botlar göndermez) ===== */
 const GIFTS=[
@@ -1151,9 +1177,14 @@ function showGift(m){const c=GIFTS[m.c],it=c&&c.items[m.i];if(!it||!G)return;
 /* ===== Mobil yatay mod: dönme uyarısı, tam ekran + yatay kilit (destekleyen tarayıcılarda) ===== */
 (function(){const ov=document.createElement('div');ov.id='rotOv';ov.setAttribute('role','alert');ov.innerHTML='<div><span class="ri">📱</span><b>Daha rahat oynamak için telefonu yatay çevirin</b><small>Yatay çevirince oyun otomatik açılır</small></div>';document.body.appendChild(ov);
   const coarse=matchMedia('(pointer:coarse)').matches;let tried=false;
-  let fsTries=0;const goLand=()=>{if(!coarse||document.fullscreenElement||document.webkitFullscreenElement||fsTries>=2||(drag&&drag.moved))return;fsTries++;const d=document.documentElement;
+  let fsTries=0,fsBusy=false;const lockL=()=>{try{return screen.orientation&&screen.orientation.lock?screen.orientation.lock('landscape').catch(()=>{}):null}catch(e){return null}};
+  const portr=()=>{const t=screen.orientation&&screen.orientation.type;return t?t.indexOf('portrait')===0:matchMedia('(orientation:portrait)').matches};
+  const goLand=(force)=>{if(!coarse||fsBusy||(drag&&drag.moved))return Promise.resolve(false);
+    if(document.fullscreenElement||document.webkitFullscreenElement){if(force===true&&portr())return Promise.resolve(lockL()).then(()=>true);return Promise.resolve(false)}
+    if(force!==true&&fsTries>=2)return Promise.resolve(false);fsTries++;fsBusy=true;const d=document.documentElement;
     try{const pr=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?d.webkitRequestFullscreen():null;
-      Promise.resolve(pr).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}};
+      return Promise.resolve(pr).then(lockL).catch(()=>{}).then(()=>{fsBusy=false;return true})}catch(e){fsBusy=false;return Promise.resolve(false)}};
+  window.goLand=goLand;window.scrPortrait=portr;
   addEventListener('click',()=>setTimeout(goLand,60),{passive:true});
   const fix=()=>{document.documentElement.style.setProperty('--vh',innerHeight*0.01+'px');if(G)requestAnimationFrame(()=>{try{render()}catch(e){}})};
   addEventListener('orientationchange',()=>setTimeout(fix,250));})();
@@ -1301,6 +1332,11 @@ function soloGame2(){const sel=['Bot Ayşe','Bot Mehmet','Bot Zeynep'].map((n,i)
   leaveRoom(true);online=false;code='solo';G={code:'solo',host:me.id,status:'lobby',created:Date.now(),opt:o,round:0,v:1,seats:[{id:me.id,name:me.name||'Oyuncu'}].concat(sel),scores:[]};
   afterState();lobbyView='main';startGame()}
 const ROOM_TG=[[[634,390,735,430],[749,390,849,430]],[[603,453,718,493],[732,453,849,493]],[[603,517,718,557],[732,517,849,557]],[[639,580,739,620],[752,580,849,620]],[[639,640,739,680],[752,640,849,680]]];
+
+const BOT_ADLAR=['Ayşe','Mehmet','Zeynep','Can'];
+function botSelPop(){return`<div class="gpop" id="gbotsel" onclick="if(event.target===this)this.classList.remove('on')"><div class="pcard"><h3>🤖 Hangi botu ekleyelim?</h3>
+  <div class="bsel">${BOT_ADLAR.map(n=>{const used=G.seats.some(x=>x.name==='Bot '+n);return`<button class="bsel-it" data-a="addbotn" data-n="${n}" ${used||G.seats.length>=4?'disabled':''}><i>${avatarSVG(n)}</i><b>Bot ${n}</b>${used?'<small>masada</small>':''}</button>`}).join('')}</div>
+  <div class="pbtns"><button type="button" class="pc" data-a="popx">Vazgeç</button></div></div></div>`}
 function renderRoom2(){const host=isHost(),n=N(),o=O(),tm=O().sahne||sceneId,pw=G.lock&&host?ls.get('okey101:pw:'+G.code):null,pv=gateSave(),lockMod=G.status!=='lobby';
   const rows=[[905,405,1198,487],[905,490,1198,570],[905,575,1198,655],[905,660,1198,742]];
   const canStart=host&&n>=2&&!(o.mod==='esli'&&n!==4);
@@ -1312,12 +1348,12 @@ function renderRoom2(){const host=isHost(),n=N(),o=O(),tm=O().sahne||sceneId,pw=
    ${SEG.map(([k,l,vs],ri)=>vs.map(([v,t],ci)=>`<button class="tg${o[k]===v?' on':''}" data-a="opt" data-k="${k}" data-v="${v}" ${host&&!(k==='mod'&&lockMod)?'':'disabled'} style="${P(...ROOM_TG[ri][ci])}">${t}</button>`).join('')).join('')}
    <select class="gsel lt" data-o="elSayisi" aria-label="El sayısı" ${host?'':'disabled'} style="${P(710,703,849,747)}">${[1,2,3,4,5,6,7,8,9,10,11].map(k=>`<option value="${k}" ${o.elSayisi===k?'selected':''}>${k} el</option>`).join('')}</select>
    <div class="phead" style="${P(908,369,1100,398)}">Oyuncular (${n}/4)${o.mod==='esli'?' · 1-3 / 2-4 eş':''}</div>
-   ${rows.map((r,i)=>{const p=G.seats[i];return`<div class="prow" style="${P(...r)}">${p?`<i class="pav">${avatarSVG(p.name)}</i><div class="pnm"><b>${esc(p.name)}${p.id===me.id?' <small>(sen)</small>':''}</b><span class="hz${p.bot?' bot':''}">${p.bot?'Bot':'Hazır'}</span></div><span class="pic">${p.id===G.host?'👑':p.bot?'🤖':''}</span>${host&&i>0&&G.status==='lobby'&&o.mod==='esli'?`<button class="pmini" data-a="up" data-s="${i}" title="Yukarı taşı">↑</button>`:''}${host&&p.id!==me.id?`<button class="pmini x" data-a="kick" data-s="${i}" title="Çıkar">✕</button>`:''}`:`<span class="pempty">Boş koltuk</span>${host?'<button class="padd" data-a="addbot">+ Bot ekle</button>':''}`}</div>`}).join('')}
+   ${rows.map((r,i)=>{const p=G.seats[i];return`<div class="prow" style="${P(...r)}">${p?`<i class="pav">${avatarSVG(p.name)}</i><div class="pnm"><b>${esc(p.name)}${p.id===me.id?' <small>(sen)</small>':''}</b><span class="hz${p.bot?' bot':''}">${p.bot?'Bot':'Hazır'}</span></div><span class="pic">${p.id===G.host?'👑':p.bot?'🤖':''}</span>${host&&i>0&&G.status==='lobby'&&o.mod==='esli'?`<button class="pmini" data-a="up" data-s="${i}" title="Yukarı taşı">↑</button>`:''}${host&&p.id!==me.id?`<button class="pmini x" data-a="kick" data-s="${i}" title="Çıkar">✕</button>`:''}`:`<span class="pempty">Boş koltuk</span>${host?'<button class="padd" data-a="pop" data-p="gbotsel">+ Bot ekle</button>':''}`}</div>`}).join('')}
    <div class="biglab${canStart?'':' dis'}" style="${P(704,788,936,846)}">${host?'Oyunu Başlat':mySeat>=0?'Kurucu bekleniyor…':'Masaya oturuyorsun…'}</div>
    ${host?`<button class="hot" data-a="start" ${canStart?'':'disabled'} aria-label="Oyunu başlat" style="${P(552,778,965,855)};border-radius:4cqw"></button>`:''}
    <button class="hot" data-a="copy" aria-label="Davet linkini kopyala" style="${P(215,890,945,980)}"></button><div class="gsubt" style="${P(312,940,890,970)}">Davet linkini kopyalamak için dokun, arkadaşlarına gönder</div>
    <button class="hot" data-a="pop" data-p="grules2" aria-label="Kurallar" style="${P(968,890,1290,980)}"></button>
-  </div>${lobbyPops()}${temaPop('oda',tm,host&&G.status==='lobby')}</div>`;gateRestore(pv)}
+  </div>${lobbyPops()}${temaPop('oda',tm,host&&G.status==='lobby')}${host?botSelPop():''}</div>`;gateRestore(pv)}
 /* giriş ekranı yeniden çizilince (bağlantı durumu değişince) yazılan ad, açık pencere ve şifre kaybolmasın */
 function gateSave(){const q=id=>document.getElementById(id);if(!document.querySelector('.gatewrap'))return null;
   return{nm:q('nm')&&q('nm').value,jc:q('jc')&&q('jc').value,pop:!!(q('gpop')&&q('gpop').classList.contains('on')),rul:!!(q('grules')&&q('grules').classList.contains('on')),lk:!!(q('lk')&&q('lk').checked),pw:q('pw')&&q('pw').value,ops:[...document.querySelectorAll('.gpop.on')].map(e=>e.id),f:document.activeElement&&document.activeElement.id}}
@@ -1575,7 +1611,7 @@ function chatPlace(){try{const p=JSON.parse(ls.get('okey101:chatpos')||'null');i
     chatEl.style.left=Math.max(0,Math.min(W-w,lx-d.ox))+'px';chatEl.style.top=Math.max(0,Math.min(H-40,ly-d.oy))+'px';chatEl.style.setProperty('top',chatEl.style.top,'important')});
   const end=e=>{if(!d||e.pointerId!==d.id)return;d=null;chatEl.classList.remove('drag');const{W,H}=chatBounds();ls.set('okey101:chatpos',JSON.stringify({x:chatEl.offsetLeft/W,y:chatEl.offsetTop/H}))};
   chatEl.addEventListener('pointerup',end);chatEl.addEventListener('pointercancel',end)})();
-function chatToggle(){chatOpen=!chatOpen;if(chatOpen)unread=0;renderChat();chatChanged();if(chatOpen)setTimeout(()=>chatEl.querySelector('input')?.focus(),30)}
+function chatToggle(){chatOpen=!chatOpen;if(chatOpen)unread=0;renderChat();chatChanged();if(chatOpen){const inp=()=>chatEl.querySelector('input');if(matchMedia('(pointer:coarse)').matches&&window.goLand&&window.scrPortrait&&window.scrPortrait())window.goLand(true).then(t=>setTimeout(()=>inp()?.focus(),t?500:30));else setTimeout(()=>inp()?.focus(),30)}}
 function renderChat(ms){if(!chatOpen||!G){chatEl.hidden=true;return}const wasHidden=chatEl.hidden;chatEl.hidden=false;if(wasHidden)chatPlace();ms=ms||allMsgs();
   if(!chatEl.firstChild)chatEl.innerHTML=`<div class="ch-h" title="Taşımak için basılı tutup sürükle"><b><i class="ch-grip">⠿</i>${CHAT_ICON} Masa sohbeti</b><button class="mini" data-c="x" aria-label="Sohbeti kapat">✕</button></div><div class="ch-l" aria-live="polite"></div><form class="ch-f"><input maxlength="200" placeholder="Mesaj yaz…" aria-label="Mesaj"><button class="btn pri">Gönder</button></form>`;
   const l=chatEl.querySelector('.ch-l'),atBottom=l.scrollHeight-l.scrollTop-l.clientHeight<40;
@@ -1589,11 +1625,21 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-09-58';
-function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
-  fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
-    if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
-setTimeout(checkUpdate,1500);setInterval(checkUpdate,120000);
+const BUILD='2026-12-10-02';
+/* site her dakika küçük version.json dosyasına bakar; yeni sürüm varsa el ortasında değil, el bitince / menüde / odada yeniler (oda kodu adreste kaldığı için aynı odaya geri girer) */
+let updTo=null,updRes=0,updHide=false;
+function updSafe(){if(drag||kbFreeze())return false;if(!G)return true;if(!online)return false;if(G.status!=='playing')return true;
+  if(G.result){if(!updRes)updRes=Date.now();return Date.now()-updRes>10000}updRes=0;return false}
+function updGo(){const k='okey101:upd';let t={};try{t=JSON.parse(ls.get(k)||'{}')}catch(e){}if(t.b===updTo&&Date.now()-(t.at||0)<600000)return;
+  ls.set(k,JSON.stringify({b:updTo,at:Date.now()}));toast('🔄 Yeni sürüm geldi, yenileniyor…');setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('v',updTo);location.replace(u.toString())},1200)}
+function updBanner(){let b=document.getElementById('updb');if(!updTo||updHide){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='updb';b.innerHTML='<span><b>🔄 Yeni sürüm var!</b> '+(online?'El bitince':'Oyun bitince')+' sayfa kendiliğinden yenilenecek. Yenilemeyi beklemek istemezsen F5 yap; F5 yetmezse odadan çıkıp tekrar gir.</span><button type="button" class="ub-go">Şimdi yenile</button><button type="button" class="ub-x" aria-label="Kapat">✕</button>';
+    b.querySelector('.ub-x').onclick=()=>{updHide=true;b.remove()};b.querySelector('.ub-go').onclick=()=>{ls.set('okey101:upd','{}');const u=new URL(location.href);u.searchParams.set('v',updTo);location.replace(u.toString())};document.body.appendChild(b)}}
+function updTick(){if(!updTo)return;if(updSafe())updGo();else updBanner()}
+function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;
+  fetch(location.pathname.replace(/[^\/]*$/,'')+'version.json?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.b==='string'&&j.b>BUILD){updTo=j.b;updTick()}}).catch(()=>{})}
+setTimeout(checkUpdate,1500);setInterval(checkUpdate,60000);setInterval(updTick,4000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 /* ---------- tur süresi ---------- */
 let autoBusy=false,lastBeepS=-1;
 setInterval(()=>{if(!G||G.status!=='playing'||!G.turnAt)return;const s=G.turn,left=TURN_MS-(now()-G.turnAt),sec=Math.max(0,Math.ceil(left/1000));
@@ -1651,6 +1697,7 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
    case'join':if(name())enterRoom(el.dataset.c);break;
    case'leave':leaveRoom();break;
    case'copy':{const L=invLink(G.code);navigator.clipboard?.writeText(L).then(()=>toast('Link kopyalandı, arkadaşlarına gönder'),()=>toast(L));break}
+   case'addbotn':{const nm0='Bot '+el.dataset.n;const pp=el.closest('.gpop');if(pp)pp.classList.remove('on');hostAct(g=>{if(g.seats.length>=4||g.seats.some(x=>x.name===nm0))return false;g.seats.push({id:'bot'+Date.now(),name:nm0,bot:true,orig:true})});break}
    case'addbot':hostAct(g=>{if(g.seats.length>=4)return false;const ns=['Ayşe','Mehmet','Zeynep','Can'];const k=g.seats.filter(p=>p.bot).length;g.seats.push({id:'bot'+Date.now(),name:'Bot '+ns[k%4],bot:true,orig:true})});break;
    case'kick':hostAct(g=>{const p=g.seats[s];if(!p||p.id===me.id)return false;g.seats.splice(s,1);if(!p.bot){g.kicked=(g.kicked||[]).concat(p.id);fdb&&online&&fdb.ref(`rooms/${g.code}/joins/${safe(p.id)}`).remove().catch(()=>{})}});break;
    case'up':hostAct(g=>{if(s<1||g.status!=='lobby')return false;[g.seats[s-1],g.seats[s]]=[g.seats[s],g.seats[s-1]]});break;
@@ -1707,6 +1754,9 @@ function endDrag(e,cancel){if(!drag)return;const d=drag;drag=null;
     if(ml){const t=tg.closest('.t');onMeld(+ml.dataset.mi,t?+t.dataset.id:null,d.id);render();return}
     if(slot&&layout){moveTo(d.id,+slot.dataset.i);selId=null}}
   render()}
+app.addEventListener('contextmenu',e=>{if(e.target.closest('.rack, .board, .t'))e.preventDefault()});
+app.addEventListener('touchstart',e=>{if(e.target.closest('.rack .t'))e.preventDefault()},{passive:false});
+app.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 window.addEventListener('pointerup',e=>endDrag(e,false));window.addEventListener('pointercancel',e=>endDrag(e,true));
 
 /* ---------- başlangıç ---------- */
