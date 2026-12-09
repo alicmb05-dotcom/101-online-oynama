@@ -929,7 +929,9 @@ function botPlay(g,s){const lv=({kolay:'kolay',orta:'normal',zor:'zor'})[O(g).zo
     return k*10+(op?-v.n*.6:v.n*.4)-(seen.has(v.c*20+v.n)?3:0)+Math.random()*2};
   c.sort((a,b)=>sc(a)-sc(b));discard(g,s,c[0])}
 function maybeBot(){if(botT||!G||G.status!=='playing')return;const s=G.turn;if(!G.seats[s].bot)return;if(online&&G.host!==me.id)return;
-  botT=setTimeout(()=>{botT=null;if(!G||G.status!=='playing'||G.turn!==s||!G.seats[s].bot)return;const g=clone(G);try{botPlay(g,s)}catch(e){const g2=clone(G);try{autoMove(g2,s)}catch(_){return}commit(g2);return}commit(g)},800)}
+  botT=setTimeout(()=>{botT=null;if(!G||G.status!=='playing'||G.turn!==s||!G.seats[s].bot)return;const g=clone(G);try{botPlay(g,s)}catch(e){const g2=clone(G);try{autoMove(g2,s)}catch(_){return}commit(g2);return}commit(g)},botWait())}
+/* botlar insan gibi yavaş oynar: taş çekmeden önce ~4-5 sn, atmadan önce ~5-6.5 sn (tur başına ~10 sn) */
+function botWait(){return G&&G.phase==='draw'?4000+Math.random()*1000:5000+Math.random()*1500}
 
 /* ---------- durum ---------- */
 function commit(g){g.v=(G&&G.v||0)+1;G=g;afterState();render();
@@ -1486,7 +1488,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-09-44';
+const BUILD='2026-12-09-45';
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
@@ -1497,7 +1499,7 @@ setInterval(()=>{if(!G||G.status!=='playing'||!G.turnAt)return;const s=G.turn,le
   document.querySelectorAll('.tmr').forEach(e=>{e.textContent=sec+' sn';e.classList.toggle('low',sec<=10)});
   if(!G.seats[s]||autoBusy)return;
   if(G.seats[s].bot){/* kurucu yoksa ya da bot takılırsa masadaki başka bir oyuncu botun hamlesini yapar */
-    if(mySeat>=0&&!G.seats[mySeat].bot&&now()-G.turnAt>7000+mySeat*1500){autoBusy=true;try{const g=clone(G);try{botPlay(g,s)}catch(e){const g2=clone(G);autoMove(g2,s);commit(g2);return}commit(g)}catch(e){}finally{autoBusy=false}}
+    if(mySeat>=0&&!G.seats[mySeat].bot&&now()-G.turnAt>18000+mySeat*1500){autoBusy=true;try{const g=clone(G);try{botPlay(g,s)}catch(e){const g2=clone(G);autoMove(g2,s);commit(g2);return}commit(g)}catch(e){}finally{autoBusy=false}}
     return}
   if(s===mySeat&&sec<=10&&sec>0&&sec!==lastBeepS){lastBeepS=sec;beep(520,.05)}
   const mine=s===mySeat,hostDo=s!==mySeat&&mySeat>=0&&!G.seats[mySeat].bot&&(isHost()?left<=-4000:left<=-10000-mySeat*1500);
