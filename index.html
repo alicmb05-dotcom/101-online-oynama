@@ -621,6 +621,32 @@ html.rotp .gpop .pcard{max-height:86vw}
 @media (orientation:portrait){html:not(.rotp) .gate.g3{width:100vw}}
 .gatewrap.g3::before{display:none!important}.gatewrap.g3{background:radial-gradient(ellipse at 50% 30%,#14204a,#050a1a 70%)!important}.gate .biglab{font-size:2.15cqw!important}@media (orientation:landscape) and (max-height:520px){.gate:not(.g3) .gt-pill,.gate:not(.g3) .gt-r{top:32.2%}.gate:not(.g3) .gt-app{top:38.6%}}html.rotp .gate:not(.g3) .gt-pill,html.rotp .gate:not(.g3) .gt-r{top:32.2%}html.rotp .gate:not(.g3) .gt-app{top:38.6%}
 html.rotp .gatewrap.g3::before{display:none!important}.gate .gsel{padding:0 .3cqw!important}
+
+.gate .gback.tm{text-align:left;padding:0 1cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpop .tsub{margin:-4px 0 10px;font-size:13px;opacity:.8}
+.gpop .tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gpop .tchip{display:flex;flex-direction:column;gap:4px;padding:5px;border-radius:12px;border:2px solid #ffffff22;background:#0a1028;color:#fff;cursor:pointer;font:600 12px Rubik,sans-serif}
+.gpop .tchip i{display:block;aspect-ratio:16/9;border-radius:8px;background:center/cover no-repeat}
+.gpop .tchip.on{border-color:#f2c14e;box-shadow:0 0 10px #f2c14e66}.gpop .tchip:disabled{cursor:default}.gpop .tchip:disabled:not(.on){opacity:.55}
+.stage .setm .lockd{opacity:.7}
+@media (max-height:520px){.gpop .tgrid{grid-template-columns:repeat(5,1fr)}}html.rotp .gpop .tgrid{grid-template-columns:repeat(5,1fr)}
+
+/* telefon: menü görseli bütün ve net (kırpma yok), boyutlar görünen ekrana göre */
+html.rotp body{width:var(--rw,100dvh)!important;height:var(--rh,100vw)!important;transform:translateX(var(--rh,100vw)) rotate(90deg)!important}
+html.rotp body .wrap{min-height:var(--rh,100vw)!important;height:var(--rh,100vw)!important}
+html.rotp body .stage{width:min(var(--rw,100dvh),calc(var(--rh,100vw)*16/9))!important}
+@media (orientation:landscape) and (max-height:520px){.gate:not(.g3){width:min(100vw,calc(100vh*1335/1178));transform:translate(-50%,-50%)}.gate:not(.g3) .gt-pill,.gate:not(.g3) .gt-r{top:1.6%}.gate:not(.g3) .gt-app{top:8%}}
+html.rotp .gate:not(.g3){width:min(var(--rw),calc(var(--rh)*1335/1178))!important;transform:translate(-50%,-50%)!important}
+html.rotp .gate.g3{width:min(var(--rw),calc(var(--rh)*1.5))!important}
+html.rotp .gate:not(.g3) .gt-pill,html.rotp .gate:not(.g3) .gt-r{top:1.6%}html.rotp .gate:not(.g3) .gt-app{top:8%}
+/* küçük ekranda yazılar okunur kalsın */
+.gate #nm{font-size:max(10px,1.55cqw)!important}
+.gate #joinf input,.gate #joinf button,.gate #g-inv,.gate #g-inv button{font-size:max(7.5px,1.15cqw)!important}
+.gate #rooms,.gate #rooms .empty{font-size:max(8px,1.25cqw)!important}.gate #rooms li button{font-size:max(7.5px,1.1cqw)!important}
+.gate .gnote{font-size:max(7.5px,1.15cqw)!important}
+.gt-pill{font-size:max(8px,1.45cqw)!important}.gt-set{font-size:max(8px,1.3cqw)!important}.gt-app{font-size:max(7px,1.15cqw)!important}
+.gate .gback,.gate .rinfo,.gate .phead,.gate .pnm b,.gate .tg,.gate .gsel{font-size:max(7.5px,1.15cqw)!important}
+.gate .dbtn{font-size:max(9px,1.45cqw)!important}.gate .hz,.gate .padd,.gate .pempty,.gate .gsubt,.gate .binfo,.gate .bname{font-size:max(6.5px,1cqw)!important}
 </style>
 
 <div class="wrap" id="app"><div class="card"><h1>101 Okey</h1><p class="sub">Masa hazırlanıyor…</p></div></div>
@@ -988,7 +1014,7 @@ function savedOpt(){try{return Object.assign({},DEF,JSON.parse(ls.get('okey101:o
 function createRoom(tries=0){if(!fdb){toast((fbMsg()||'').replace(/<[^>]+>/g,'')||'Çevrimiçi bağlantı yok');return}if(tries>8){toast('Oda kodu üretilemedi, tekrar dene');return}
   const lk=document.getElementById('lk'),pe=document.getElementById('pw'),lock=tries?!!createRoom.lock:!!(lk&&lk.checked),pw=tries?createRoom.pw:(pe&&pe.value||'').trim();createRoom.lock=lock;createRoom.pw=pw;
   if(lock&&(pw||'').length<3){toast('Şifre en az 3 karakter olsun');pe&&pe.focus();return}
-  const c=newCode();const g={code:c,host:me.id,status:'lobby',created:Date.now(),opt:savedOpt(),round:0,seats:[{id:me.id,name:me.name}],scores:[],v:1,lock,pwh:lock?phash(c,pw):null};if(lock)ls.set('okey101:pw:'+c,pw);
+  const c=newCode();const g={code:c,host:me.id,status:'lobby',created:Date.now(),opt:Object.assign(savedOpt(),{sahne:savedOpt().sahne||sceneId}),round:0,seats:[{id:me.id,name:me.name}],scores:[],v:1,lock,pwh:lock?phash(c,pw):null};if(lock)ls.set('okey101:pw:'+c,pw);
   fdb.ref('rooms/'+c+'/state').transaction(cur=>cur?undefined:{json:JSON.stringify(g),v:1,at:Date.now()}).then(r=>{if(!r.committed)return createRoom(tries+1);
     const L=fdb.ref('lobby/'+c);L.set(lobbyEntry(g)).catch(()=>{});try{L.onDisconnect().remove()}catch(e){}enterRoom(c)})
   .catch(e=>toast('Oda kurulamadı: '+((e&&e.message)||'Realtime Database kurallarını kontrol et')))}
@@ -1018,7 +1044,8 @@ function rotRulesList(){if(rotRules)return rotRules;rotRules=[];for(const sh of 
     if(on)rotRules.push({r,orig:t,on});if(r.cssRules)walk(r.cssRules)}else if(r.cssRules)walk(r.cssRules)}};walk(rs)}return rotRules}
 function updRot(){const want=!!ROT_MQ.matches;if(want===isRotP())return;
   document.documentElement.classList.toggle('rotp',want);for(const x of rotRulesList()){try{x.r.media.mediaText=want?x.on:x.orig}catch(e){}}}
-addEventListener('resize',()=>{updRot()});
+function setRV(){const r=document.documentElement.style;r.setProperty('--rw',innerHeight+'px');r.setProperty('--rh',innerWidth+'px')}
+setRV();addEventListener('resize',()=>{setRV();updRot()});addEventListener('orientationchange',()=>setTimeout(()=>{setRV();updRot()},300));if(window.visualViewport)visualViewport.addEventListener('resize',setRV);
 /* ===== Market / ikram & hediye (yalnızca insan tıklamasıyla gönderilir; botlar göndermez) ===== */
 const GIFTS=[
  {k:'icecek',n:'İçecek',items:[['🍵','Çay'],['🍊','Oralet'],['☕','Türk Kahvesi'],['🌼','Papatya Çayı'],['💧','Soğuk Su'],['🍷','Şarap'],['🍾','Şampanya'],['🚬','Puro'],['💨','Nargile']]},
@@ -1134,7 +1161,7 @@ const ZOR=[['kolay','Kolay','🙂'],['orta','Orta','😐'],['zor','Zor','😠']]
 function lobbyPops(){const o=savedOpt();
   return`<div class="gpop" id="gset" onclick="if(event.target===this)this.classList.remove('on')"><div class="pcard"><h3>⚙️ Ayarlar</h3>
    <div class="lrow"><span>Ses</span><button class="tgl${snd?' on':''}" data-a="snd">${snd?'🔊 Açık':'🔇 Kapalı'}</button></div>
-   <div class="lrow col"><span>🎨 Sahne (oyun masası)</span><div class="schips">${SCENES.map(sc=>`<button class="tgl${sceneId===sc.id?' on':''}" data-a="lscene" data-v="${sc.id}">${esc(sc.name)}</button>`).join('')}</div></div>
+   <div class="lrow col"><span>🎨 Varsayılan masa teması</span><div class="schips">${SCENES.map(sc=>`<button class="tgl${(o.sahne||sceneId)===sc.id?' on':''}" data-a="lscene" data-v="${sc.id}">${esc(sc.name)}</button>`).join('')}</div></div>
    <div class="lrow"><span>🧑 Karakterler</span><button class="tgl lockd" data-a="chrlock">🔒 Yakında gelecek</button></div>
    <div class="pbtns"><button type="button" class="pk" data-a="popx">Kapat</button></div></div></div>
   <div class="gpop" id="gmail" onclick="if(event.target===this)this.classList.remove('on')"><div class="pcard"><h3>✉️ Gelen Kutusu</h3>
@@ -1144,33 +1171,39 @@ function lobbyPops(){const o=savedOpt();
   <div class="gpop" id="gbopt" onclick="if(event.target===this)this.classList.remove('on')"><div class="pcard"><h3>⚙️ Oyun Ayarları</h3>
    ${SEG.map(([k,l,vs])=>`<div class="lrow"><span>${l}</span><div class="seg2">${vs.map(([v,t])=>`<button class="tgl${o[k]===v?' on':''}" data-a="sopt" data-k="${k}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('')}
    <div class="pbtns"><button type="button" class="pk" data-a="popx">Tamam</button></div></div></div>`}
-function renderBots(){const o=savedOpt(),z=o.zorluk||'orta',pv=gateSave();
+
+const scName=id=>(SCENES.find(x=>x.id===id)||SCENES[0]).name;
+function temaPop(ctx,cur,can){return`<div class="gpop" id="gtema" onclick="if(event.target===this)this.classList.remove('on')"><div class="pcard rcard"><h3>🎨 Masa Teması</h3><p class="tsub">${ctx==='oda'?(can?'Oyun başlamadan temayı seç. Oyun sırasında tema kilitlidir.':'Temayı oda kurucusu seçer.'):'Oyun başlamadan temayı seç. Oyun sırasında tema kilitlidir.'}</p>
+  <div class="tgrid">${SCENES.map(sc=>`<button class="tchip${cur===sc.id?' on':''}" ${ctx==='oda'?`data-a="opt" data-k="sahne"`:`data-a="sopt" data-k="sahne"`} data-v="${sc.id}" ${can?'':'disabled'}><i style="background-image:var(${sc.bg})"></i><span>${esc(sc.name)}</span></button>`).join('')}</div>
+  <div class="pbtns"><button type="button" class="pk" data-a="popx">Tamam</button></div></div></div>`}
+function renderBots(){const o=savedOpt(),z=o.zorluk||'orta',pv=gateSave(),tm=o.sahne||sceneId;
   const cards=[[648,617,758,730],[771,617,881,730],[896,617,1006,730]];
   const rtx=rooms&&rooms.length?`${rooms.length} açık oda var · görmek için dokun`:'Şu an açık oda yok. İlk odayı sen kur.';
   app.innerHTML=`<div class="gatewrap g3" style="--gbg:var(--gbots)"><div class="gate g3 bots">
    <button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1140,22,1305,80)}"></button><button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1308,22,1370,80)};border-radius:50%"></button><button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1380,22,1446,80)};border-radius:50%"></button><button class="hot" data-a="pop" data-p="gmail" aria-label="Mesajlar" style="${P(1454,22,1520,80)};border-radius:50%"></button><button class="hot" data-a="lapp" aria-label="Uygulama yakında" style="${P(1337,100,1518,165)}"></button>
-   <button class="gback" data-a="bback" style="${P(34,96,215,140)}">‹ Ana Menü</button>
+   <button class="gback" data-a="bback" style="${P(34,96,215,140)}">‹ Ana Menü</button><button class="gback tm" data-a="pop" data-p="gtema" style="${P(34,150,330,194)}">🎨 Tema: ${esc(scName(tm))}</button>
    ${ZOR.map(([k,t,e],i)=>`<button class="dbtn${z===k?' on':''}" data-a="zor" data-v="${k}" style="${P(578+i*212.5,482,762+i*212.5,540)}"><i>${e}</i>${t}</button>`).join('')}
    <div class="bname" style="${P(527,699,632,726)}">${esc(me.name||'Sen')}</div>
    ${cards.map((r,i)=>`<button class="bcard${botSel[i]?' on':''}" data-a="bsel" data-i="${i}" aria-pressed="${botSel[i]}" style="${P(...r)}">${botSel[i]?'<b class="ok">✓</b>':'<span>Masada<br>yok</span>'}</button>`).join('')}
    <button class="hot" data-a="pop" data-p="gbopt" aria-label="Oyun ayarları" style="${P(503,768,728,828)}"></button>
    <select class="gsel" data-so="elSayisi" aria-label="El sayısı" style="${P(917,778,1020,818)}">${[1,2,3,4,5,6,7,8,9,10,11].map(n=>`<option value="${n}" ${o.elSayisi===n?'selected':''}>${n} el</option>`).join('')}</select>
-   <div class="binfo" style="${P(1040,786,1320,812)}">${o.mod==='esli'?'Eşli':'Tek'} · ${o.yardim?'Yardımlı':'Yardımsız'} · ${o.katla?'Katlamalı':'Katlamasız'}</div>
+   <div class="binfo" style="${P(1040,786,1320,812)}">${o.mod==='esli'?'Eşli':'Tek'} · ${o.yardim?'Yardımlı':'Yardımsız'} · ${o.katla?'Katlamalı':'Katlamasız'} · 🎨 ${esc(scName(tm))}</div>
    <button class="hot" data-a="bstart" aria-label="Oyuna başla" style="${P(1058,650,1312,780)};border-radius:6cqw"></button>
    <button class="hot" data-a="bback" aria-label="Açık odalar" style="${P(243,893,968,985)}"></button><div class="gsubt" style="${P(345,944,905,974)}">${rtx}</div>
    <button class="hot" data-a="pop" data-p="grules2" aria-label="Kurallar" style="${P(987,893,1308,985)}"></button>
-  </div>${lobbyPops()}</div>`;gateRestore(pv)}
+  </div>${lobbyPops()}${temaPop('bots',tm,true)}</div>`;gateRestore(pv)}
 function soloGame2(){const sel=['Bot Ayşe','Bot Mehmet','Bot Zeynep'].map((n,i)=>botSel[i]?{id:'b'+(i+1),name:n,bot:true,orig:true}:null).filter(Boolean);
-  const o=savedOpt();if(!sel.length){toast('En az 1 bot seçmelisin');return}
+  const o=savedOpt();o.sahne=o.sahne||sceneId;if(!sel.length){toast('En az 1 bot seçmelisin');return}
   if(o.mod==='esli'&&sel.length!==3){toast('Eşli oyun için 3 botun da masada olması gerekir');return}
   leaveRoom(true);online=false;code='solo';G={code:'solo',host:me.id,status:'lobby',created:Date.now(),opt:o,round:0,v:1,seats:[{id:me.id,name:me.name||'Oyuncu'}].concat(sel),scores:[]};
   afterState();lobbyView='main';startGame()}
 const ROOM_TG=[[[634,390,735,430],[749,390,849,430]],[[603,453,718,493],[732,453,849,493]],[[603,517,718,557],[732,517,849,557]],[[639,580,739,620],[752,580,849,620]],[[639,640,739,680],[752,640,849,680]]];
-function renderRoom2(){const host=isHost(),n=N(),o=O(),pw=G.lock&&host?ls.get('okey101:pw:'+G.code):null,pv=gateSave(),lockMod=G.status!=='lobby';
+function renderRoom2(){const host=isHost(),n=N(),o=O(),tm=O().sahne||sceneId,pw=G.lock&&host?ls.get('okey101:pw:'+G.code):null,pv=gateSave(),lockMod=G.status!=='lobby';
   const rows=[[905,405,1198,487],[905,490,1198,570],[905,575,1198,655],[905,660,1198,742]];
   const canStart=host&&n>=2&&!(o.mod==='esli'&&n!==4);
   app.innerHTML=`<div class="gatewrap g3" style="--gbg:var(--goda)"><div class="gate g3 oda">
    <button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1140,15,1298,78)}"></button><button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1300,15,1362,78)};border-radius:50%"></button><button class="hot" data-a="leave" aria-label="Odadan çık" title="Odadan çık" style="${P(1377,15,1440,78)};border-radius:50%"></button><button class="hot" data-a="chat" aria-label="Sohbet" title="Sohbet" style="${P(1452,15,1515,78)};border-radius:50%"></button><button class="hot" data-a="lapp" aria-label="Uygulama yakında" style="${P(1336,92,1514,157)}"></button>
+   <button class="gback tm" data-a="pop" data-p="gtema" style="${P(34,92,360,136)}">🎨 Tema: ${esc(scName(tm))}${host?'':' 🔒'}</button>
    <div class="rinfo" style="${P(470,326,890,362)}">Oda <b>${esc(G.code)}</b> · ${G.lock?(pw?`🔒 Şifre: <b>${esc(pw)}</b>`:'🔒 Şifreli'):'🔓 Açık oda'} <button data-a="copy">🔗 Davet linki</button></div>
    ${SEG.map(([k,l,vs],ri)=>vs.map(([v,t],ci)=>`<button class="tg${o[k]===v?' on':''}" data-a="opt" data-k="${k}" data-v="${v}" ${host&&!(k==='mod'&&lockMod)?'':'disabled'} style="${P(...ROOM_TG[ri][ci])}">${t}</button>`).join('')).join('')}
    <select class="gsel lt" data-o="elSayisi" aria-label="El sayısı" ${host?'':'disabled'} style="${P(710,703,849,747)}">${[1,2,3,4,5,6,7,8,9,10,11].map(k=>`<option value="${k}" ${o.elSayisi===k?'selected':''}>${k} el</option>`).join('')}</select>
@@ -1180,7 +1213,7 @@ function renderRoom2(){const host=isHost(),n=N(),o=O(),pw=G.lock&&host?ls.get('o
    ${host?`<button class="hot" data-a="start" ${canStart?'':'disabled'} aria-label="Oyunu başlat" style="${P(552,778,965,855)};border-radius:4cqw"></button>`:''}
    <button class="hot" data-a="copy" aria-label="Davet linkini kopyala" style="${P(215,890,945,980)}"></button><div class="gsubt" style="${P(312,940,890,970)}">Davet linkini kopyalamak için dokun, arkadaşlarına gönder</div>
    <button class="hot" data-a="pop" data-p="grules2" aria-label="Kurallar" style="${P(968,890,1290,980)}"></button>
-  </div>${lobbyPops()}</div>`;gateRestore(pv)}
+  </div>${lobbyPops()}${temaPop('oda',tm,host&&G.status==='lobby')}</div>`;gateRestore(pv)}
 /* giriş ekranı yeniden çizilince (bağlantı durumu değişince) yazılan ad, açık pencere ve şifre kaybolmasın */
 function gateSave(){const q=id=>document.getElementById(id);if(!document.querySelector('.gatewrap'))return null;
   return{nm:q('nm')&&q('nm').value,jc:q('jc')&&q('jc').value,pop:!!(q('gpop')&&q('gpop').classList.contains('on')),rul:!!(q('grules')&&q('grules').classList.contains('on')),lk:!!(q('lk')&&q('lk').checked),pw:q('pw')&&q('pw').value,ops:[...document.querySelectorAll('.gpop.on')].map(e=>e.id),f:document.activeElement&&document.activeElement.id}}
@@ -1229,7 +1262,7 @@ function penToast(){const k=G.created+':'+G.round,pen=(G.pen||[]).join(',');cons
   if(pk===k&&pv!==pen&&G.pen){const old=(pv||'').split(',').map(Number);G.pen.forEach((v,s)=>{if(v>(old[s]||0)){toast(`${nm(G,s)} işlek taş attı: -101 ceza`);beepPen()}})}penSeen=k+'|'+pen;const gs=(G.gost||[]).map(x=>x?1:0).join('');if(gostSeen.k===k&&gostSeen.v&&gs!==gostSeen.v)(G.gost||[]).forEach((x,s)=>{if(x&&gostSeen.v[s]!=='1')toast(`${nm(G,s)} gösterge gösterdi`)});gostSeen={k,v:gs}}
 let gostSeen={};
 function beepPen(){try{if(snd)beep(220,.35)}catch(e){}}
-function renderGame(){penToast();const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(b+k)%n,mt=myTurn(),play=mt&&G.phase==='play',opened=mySeat>=0&&G.opened[mySeat],yd=o.yardim;
+function renderGame(){{const t=O().sahne;if(t&&t!==sceneId&&SCENES.some(x=>x.id===t)){sceneId=t;document.documentElement.dataset.scene=t}}penToast();const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(b+k)%n,mt=myTurn(),play=mt&&G.phase==='play',opened=mySeat>=0&&G.opened[mySeat],yd=o.yardim;
   let R=null,T=null,L=null;if(n===2)T=rel(1);else if(n===3){R=rel(1);L=rel(2)}else{R=rel(1);T=rel(2);L=rel(3)}
   const prev=prevSeat(b),corner={tl:null,tr:null,bl:prev,br:mySeat>=0?b:null};
   if(n===4){corner.tl=T;corner.tr=R}else if(n===3)corner.tr=R;
@@ -1247,7 +1280,7 @@ function renderGame(){penToast();const o=O(),n=N(),b=mySeat>=0?mySeat:0,rel=k=>(
   const pairArea=G.melds.some(m=>m.t==='pair'&&m.o!==mySeat);
   const lv=mySeat>=0?rackLive():{total:0,pairs:0,ok:new Map(),mode:'per'};
   const rack=layout?`<div class="rack">${layout.s.map((id,i)=>`<div class="slot" data-i="${i}">${id!==null?tileHTML(id,(hintSet.has(id)?'hint ':'')+(lv.ok.get(id)==='pair'?'okp':lv.ok.has(id)?'ok':''),true):''}</div>`).join('')}</div>`:'';
-  app.innerHTML=`<div class="stage">${charsLayer(L,T,R)}<div class="rot">Daha rahat oynamak için telefonu yan çevir</div><div class="bar"><span class="info">${online?'Oda '+esc(G.code)+' · ':''}${n} Oyuncu</span><span class="md">${o.mod==='esli'?'Eşli':'Tek'} • ${yd?'Yardımlı':'Yardımsız'} • ${o.katla?'Katlamalı':'Katlamasız'} • El: ${G.round}/${o.elSayisi}</span><span class="gi">Gösterge${tileHTML(G.ind,'sm')} • Okey${tileHTML(okeyId(),'sm')}</span><span class="row btns" style="gap:6px">${chatBtn()}<button class="mini" data-a="rules" title="Kurallar">📖</button><button class="mini" data-a="hist" title="El el puan tablosu">📊 Skor</button><button class="mini" data-a="set" title="Ayarlar">⚙️</button></span>${showSet?`<div class="setm"><button class="mini" data-a="snd">${snd?'🔊 Ses açık':'🔇 Ses kapalı'}</button><button class="mini" data-a="scn">🎨 Sahne</button><button class="mini lockd" data-a="chrlock" aria-disabled="true">🔒 Karakterler <small>Yakında gelecek</small></button><button class="mini" data-a="leave">🚪 Masadan kalk</button></div>`:''}</div>
+  app.innerHTML=`<div class="stage">${charsLayer(L,T,R)}<div class="rot">Daha rahat oynamak için telefonu yan çevir</div><div class="bar"><span class="info">${online?'Oda '+esc(G.code)+' · ':''}${n} Oyuncu</span><span class="md">${o.mod==='esli'?'Eşli':'Tek'} • ${yd?'Yardımlı':'Yardımsız'} • ${o.katla?'Katlamalı':'Katlamasız'} • El: ${G.round}/${o.elSayisi}</span><span class="gi">Gösterge${tileHTML(G.ind,'sm')} • Okey${tileHTML(okeyId(),'sm')}</span><span class="row btns" style="gap:6px">${chatBtn()}<button class="mini" data-a="rules" title="Kurallar">📖</button><button class="mini" data-a="hist" title="El el puan tablosu">📊 Skor</button><button class="mini" data-a="set" title="Ayarlar">⚙️</button></span>${showSet?`<div class="setm"><button class="mini" data-a="snd">${snd?'🔊 Ses açık':'🔇 Ses kapalı'}</button><button class="mini lockd" data-a="scn" title="Tema oda kurulurken seçilir">🎨 Sahne 🔒</button><button class="mini lockd" data-a="chrlock" aria-disabled="true">🔒 Karakterler <small>Yakında gelecek</small></button><button class="mini" data-a="leave">🚪 Masadan kalk</button></div>`:''}</div>
   <div class="tbl">
    ${cdHTML(corner.tl,'tl')}<div class="a-top">${T!=null?plHTML(T,'top'):''}</div>${cdHTML(corner.tr,'tr')}
    <div class="a-l">${L!=null?plHTML(L,''):''}</div>
@@ -1440,7 +1473,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-09-39';
+const BUILD='2026-12-09-41';
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
@@ -1492,7 +1525,8 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
    case'bstart':soloGame2();break;
    case'pop':{const pp=document.getElementById(el.dataset.p);if(pp)pp.classList.add('on');break}
    case'popx':{const pp=el.closest('.gpop');if(pp)pp.classList.remove('on');break}
-   case'lscene':setScene(el.dataset.v);break;
+   case'lscene':setSavedOpt('sahne',el.dataset.v);setScene(el.dataset.v);break;
+   case'leaveq':if(confirm(online?'Masadan kalkmak istediğine emin misin? Yerine bot oynar.':'Oyundan çıkıp ana menüye dönmek istiyor musun?')){lobbyView='main';leaveRoom()}break;
    case'lapp':toast('🎮 Dream 101 Okey mobil uygulaması yakında!');break;
    case'join':if(name())enterRoom(el.dataset.c);break;
    case'leave':leaveRoom();break;
@@ -1506,7 +1540,7 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
    case'tbot':hostAct(g=>{const p=g.seats[s];if(!p||p.orig)return false;p.bot=!p.bot});break;
    case'opt':{const v=el.dataset.v;setOpt(el.dataset.k,v==='true'?true:v==='false'?false:v);break}
    case'rules':showRules=!showRules;render();break;
-   case'tema':case'scn':showScene=!showScene;showSet=false;render();break;
+   case'tema':case'scn':if(G&&G.status!=='lobby'){toast('🔒 Tema oyun başlamadan seçilir, oyun sırasında değiştirilemez');break}showScene=!showScene;showSet=false;render();break;
    case'scene':setScene(el.dataset.v);break;
    case'chrs':showChars=!showChars;showSet=false;render();break;
    case'chr':{if(el.dataset.v)slotChars[el.dataset.k]=el.dataset.v;else delete slotChars[el.dataset.k];LS('okey101:chars',JSON.stringify(slotChars));render();break}
