@@ -1096,9 +1096,13 @@ function rotRulesList(){if(rotRules)return rotRules;rotRules=[];for(const sh of 
   const walk=list=>{for(const r of list){if(r.media&&r.conditionText!==undefined||r.type===4){const t=(r.media&&r.media.mediaText)||'';
     let on=null;if(/min-aspect-ratio/.test(t)||/min-width:\s*(641|701)px/.test(t))on='all';else if(/max-width:\s*(600|640|700)px/.test(t)||/orientation:\s*portrait/.test(t))on='not all';
     if(on)rotRules.push({r,orig:t,on});if(r.cssRules)walk(r.cssRules)}else if(r.cssRules)walk(r.cssRules)}};walk(rs)}return rotRules}
-let kbOT=null;const kbFreeze=()=>{const a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&matchMedia('(pointer:coarse)').matches&&(!screen.orientation||screen.orientation.type===kbOT))};
-addEventListener('focusin',e=>{const t=e.target;if(!t||(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'))return;kbOT=screen.orientation&&screen.orientation.type;if(t.closest&&t.closest('#chat'))document.getElementById('chat').classList.add('kb')});
-addEventListener('focusout',e=>{const c=document.getElementById('chat');if(c)c.classList.remove('kb');setTimeout(()=>{if(kbFreeze())return;setRV();const was=isRotP();updRot();if(was!==isRotP()&&G)try{render()}catch(_){}},350)});
+let kbOT=null;
+/* yatay telefonda yazarken sohbet penceresi klavyenin üstünde, görünen alana sığacak şekilde durur */
+function kbPlace(){const c=document.getElementById('chat');if(!c||!c.classList.contains('kb')||isRotP()||!matchMedia('(pointer:coarse)').matches)return;const vv=window.visualViewport;
+  const top=(vv?vv.offsetTop:0)+4,h=Math.max(120,Math.min(420,(vv?vv.height:innerHeight)-8));c.style.setProperty('top',top+'px','important');c.style.setProperty('height',h+'px','important')}
+if(window.visualViewport){visualViewport.addEventListener('resize',()=>kbPlace());visualViewport.addEventListener('scroll',()=>kbPlace())}const kbFreeze=()=>{const a=document.activeElement;return !!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA')&&matchMedia('(pointer:coarse)').matches&&(!screen.orientation||screen.orientation.type===kbOT))};
+addEventListener('focusin',e=>{const t=e.target;if(!t||(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA'))return;kbOT=screen.orientation&&screen.orientation.type;if(t.closest&&t.closest('#chat')){document.getElementById('chat').classList.add('kb');kbPlace();setTimeout(kbPlace,350);setTimeout(kbPlace,800)}});
+addEventListener('focusout',e=>{const c=document.getElementById('chat');if(c&&c.classList.contains('kb')){c.classList.remove('kb');['top','height','left'].forEach(k=>c.style.removeProperty(k));try{chatPlace()}catch(_){}}setTimeout(()=>{if(kbFreeze())return;setRV();const was=isRotP();updRot();if(was!==isRotP()&&G)try{render()}catch(_){}},350)});
 function updRot(){if(kbFreeze())return;const want=!!ROT_MQ.matches;if(want===isRotP())return;
   document.documentElement.classList.toggle('rotp',want);for(const x of rotRulesList()){try{x.r.media.mediaText=want?x.on:x.orig}catch(e){}}}
 function setRV(){if(kbFreeze())return;const r=document.documentElement.style;r.setProperty('--rw',innerHeight+'px');r.setProperty('--rh',innerWidth+'px')}
@@ -1625,7 +1629,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-10-02';
+const BUILD='2026-12-10-03';
 /* site her dakika küçük version.json dosyasına bakar; yeni sürüm varsa el ortasında değil, el bitince / menüde / odada yeniler (oda kodu adreste kaldığı için aynı odaya geri girer) */
 let updTo=null,updRes=0,updHide=false;
 function updSafe(){if(drag||kbFreeze())return false;if(!G)return true;if(!online)return false;if(G.status!=='playing')return true;
