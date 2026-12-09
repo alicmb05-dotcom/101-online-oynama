@@ -665,6 +665,13 @@ html.rotp .gate:not(.g3) .gt-pill,html.rotp .gate:not(.g3) .gt-r{top:1.6%}html.r
 @keyframes gpulse{50%{opacity:.4}}
 .gpop .onl{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto}.gpop .onl li{display:flex;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid #ffffff14}.gpop .onl small{opacity:.75}
 html.rotp .gpop .onl{max-height:50vw}
+
+.stage .bar .mini.vc{position:relative}.mini.vc.off{color:#ff8a7a;border-color:#7a3a30}.mini.vc small{font-size:.7em;margin-left:2px;color:#7dff9b}
+.pl.talk,.stage .who2.talk{box-shadow:0 0 0 2px #3ddc6a,0 0 14px #3ddc6a!important;transition:box-shadow .15s}
+.gate .prow.talk{box-shadow:0 0 0 .2cqw #3ddc6a,0 0 1.2cqw #3ddc6a}
+.gate .vcbar{display:flex;align-items:center;gap:.6cqw;padding:0 .8cqw;border:.12cqw solid #3fae5a;border-radius:99px;background:#0b1410e6;color:#d8f5df;font:600 max(7.5px,1.1cqw) Rubik,sans-serif}
+.gate .vcbar .mini{font-size:max(8px,1.2cqw);padding:.2cqw .8cqw;border-radius:99px;border:.1cqw solid #c9a24a;background:#141a33;color:#ffe29a;cursor:pointer}
+.gate .vcbar .mini.off{color:#ff8a7a}
 </style>
 
 <div class="wrap" id="app"><div class="card"><h1>101 Okey</h1><p class="sub">Masa hazırlanıyor…</p></div></div>
@@ -1028,7 +1035,7 @@ function enterRoom(c){joinKey=null;c=String(c).toUpperCase().replace(/[^A-Z]/g,'
 function processJoins(){if(!online||!G||!isHost()||G.status!=='lobby')return;
   const add=joins.filter(x=>x.id&&!G.seats.some(p=>p.id===x.id)&&!(G.kicked||[]).includes(x.id)&&(!G.lock||x.k===G.pwh));if(!add.length||G.seats.length>=4)return;
   const g=clone(G);for(const x of add){if(g.seats.length>=4)break;g.seats.push({id:String(x.id),name:String(x.name||'Oyuncu').slice(0,16)})}commit(g)}
-function leaveRoom(quiet){if(online&&fdb&&G&&G.host===me.id&&G.status==='lobby'&&G.code)fdb.ref('lobby/'+G.code).remove().catch(()=>{});if(unsub)unsub();if(unJ)unJ();chatReset();unsub=unJ=null;ref=null;G=null;code=null;online=false;selId=null;layout=null;joins=[];snap=null;showRules=false;
+function leaveRoom(quiet){if(VC.on)vcLeave(true);if(online&&fdb&&G&&G.host===me.id&&G.status==='lobby'&&G.code)fdb.ref('lobby/'+G.code).remove().catch(()=>{});if(unsub)unsub();if(unJ)unJ();chatReset();unsub=unJ=null;ref=null;G=null;code=null;online=false;selId=null;layout=null;joins=[];snap=null;showRules=false;
   if(!quiet){try{history.replaceState(null,'',location.pathname)}catch(e){}render()}}
 function savedOpt(){try{return Object.assign({},DEF,JSON.parse(ls.get('okey101:opt2'))||{})}catch(e){return{...DEF}}}
 function createRoom(tries=0){if(!fdb){toast((fbMsg()||'').replace(/<[^>]+>/g,'')||'Çevrimiçi bağlantı yok');return}if(tries>8){toast('Oda kodu üretilemedi, tekrar dene');return}
@@ -1146,7 +1153,7 @@ function showGift(m){const c=GIFTS[m.c],it=c&&c.items[m.i];if(!it||!G)return;
   addEventListener('click',()=>setTimeout(goLand,60),{passive:true});
   const fix=()=>{document.documentElement.style.setProperty('--vh',innerHeight*0.01+'px');if(G)requestAnimationFrame(()=>{try{render()}catch(e){}})};
   addEventListener('orientationchange',()=>setTimeout(fix,250));})();
-function render(){if(drag&&drag.moved){needRender=true;return}needRender=false;document.body.classList.toggle('ingame',!!(G&&G.status!=='lobby'));updRot();try{presStart();presTick()}catch(e){}
+function render(){if(drag&&drag.moved){needRender=true;return}needRender=false;document.body.classList.toggle('ingame',!!(G&&G.status!=='lobby'));updRot();if(VC.on)setTimeout(vcPaint,0);try{presStart();presTick()}catch(e){}
   if(!G)return renderLobby();if(G.status==='lobby')return renderRoom();renderGame()}
 function optsHTML(edit){const o=O(),lockMod=G&&G.status!=='lobby';
   return`<div class="opts">${SEG.map(([k,l,vs])=>`<div class="orow"><span>${l}</span><div class="seg">${vs.map(([v,t])=>`<button class="sb${o[k]===v?' on':''}" data-a="opt" data-k="${k}" data-v="${v}" ${!edit||(k==='mod'&&lockMod)?'disabled':''}>${t}</button>`).join('')}</div></div>`).join('')}
@@ -1188,6 +1195,55 @@ function presUI(){document.querySelectorAll('.gonl b').forEach(e=>e.textContent=
   const l=document.getElementById('gonlist');if(l)l.innerHTML=presListHTML()}
 function presListHTML(){const lab={menu:'Ana menüde',oda:'Odada bekliyor',oyun:'Oyunda',bot:'Botlarla oynuyor'};
   return presList.length?presList.slice().sort((a,b)=>(a.s>b.s)-(a.s<b.s)).map(x=>`<li><span>🟢 ${esc(x.n||'Misafir')}</span><small>${lab[x.s]||''}${x.r?' · '+esc(x.r):''}</small></li>`).join(''):'<li><small>Bağlantı bekleniyor…</small></li>'}
+
+/* ===== Sesli sohbet (WebRTC; sinyal Firebase rooms/<kod>/voice üzerinden, ses doğrudan oyuncular arasında) ===== */
+const VC={on:false,mic:true,deaf:false,stream:null,pcs:{},auds:{},pend:{},code:null,pid:null,unsubs:[],seen:new Set(),lv:{},ctx:null,an:{},tm:null};
+const VC_ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']}]};
+const vcAvail=()=>typeof fdb!=='undefined'&&!!fdb&&online&&!!code&&!!(navigator.mediaDevices&&window.RTCPeerConnection);
+function vcBtns(){if(!vcAvail())return'';if(!VC.on)return`<button class="mini vc" data-a="vcj" title="Sesli sohbete katıl">🎙️ Sesli</button>`;
+  const n=Object.values(VC.pcs).filter(pc=>pc.connectionState==='connected').length+1;
+  return`<button class="mini vc${VC.mic?' on':' off'}" data-a="vcm" title="${VC.mic?'Mikrofonu kapat':'Mikrofonu aç'}">${VC.mic?'🎤':'🔇'}</button><button class="mini vc${VC.deaf?' off':''}" data-a="vcd" title="${VC.deaf?'Sesleri aç':'Kimseyi duyma'}">${VC.deaf?'🔈':'🔊'}</button><button class="mini vc" data-a="vcl" title="Sesli sohbetten çık">📴<small>${n}</small></button>`}
+async function vcJoin(){if(VC.on)return;if(!vcAvail()){toast('Sesli sohbet sadece online odada çalışır');return}
+  try{VC.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})}catch(e){toast('🎙️ Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofona izin ver.');return}
+  VC.on=true;VC.mic=true;VC.deaf=false;VC.code=code;VC.pid=safe(me.id);VC.seen=new Set();VC.pend={};
+  try{VC.ctx=new (window.AudioContext||window.webkitAudioContext)();VC.ctx.resume&&VC.ctx.resume()}catch(e){VC.ctx=null}
+  vcAnalyse(VC.pid,VC.stream);
+  const base=fdb.ref(`rooms/${VC.code}/voice`),mine=base.child('p/'+VC.pid),mref=base.child('m/'+VC.pid),pref=base.child('p');
+  try{mine.onDisconnect().remove();mref.onDisconnect().remove()}catch(e){}
+  mine.set({n:String(me.name||'').slice(0,16),at:Date.now()}).catch(()=>{});
+  const pf=sn=>{if(!VC.on)return;const ps=sn.val()||{};Object.keys(ps).forEach(id=>{if(id!==VC.pid&&!VC.pcs[id]&&VC.pid<id)vcPeer(id,true)});Object.keys(VC.pcs).forEach(id=>{if(!ps[id])vcDrop(id)});render()};
+  const mf=sn=>{if(!VC.on)return;const ms=sn.val()||{};Object.keys(ms).sort().forEach(k=>{if(VC.seen.has(k))return;VC.seen.add(k);vcMsg(ms[k]);mref.child(k).remove().catch(()=>{})})};
+  pref.on('value',pf,()=>{});mref.on('value',mf,()=>{});
+  VC.unsubs=[()=>pref.off('value',pf),()=>mref.off('value',mf),()=>mine.remove().catch(()=>{}),()=>mref.remove().catch(()=>{})];
+  VC.tm=setInterval(vcLevels,250);toast('🎙️ Sesli sohbete katıldın');render()}
+function vcSend(to,t,d){if(!VC.on)return;fdb.ref(`rooms/${VC.code}/voice/m/${to}`).push({f:VC.pid,t,d:JSON.stringify(d),at:Date.now()}).catch(()=>{})}
+function vcPeer(id,init){const pc=new RTCPeerConnection(VC_ICE);VC.pcs[id]=pc;pc._q=VC.pend[id]||[];delete VC.pend[id];
+  VC.stream.getTracks().forEach(tr=>pc.addTrack(tr,VC.stream));
+  pc.onicecandidate=e=>{if(e.candidate)vcSend(id,'ice',e.candidate)};
+  pc.ontrack=e=>{let a=VC.auds[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');a.style.display='none';document.body.appendChild(a);VC.auds[id]=a}
+    a.srcObject=e.streams[0];a.muted=VC.deaf;const pl=a.play();if(pl&&pl.catch)pl.catch(()=>toast('🔊 Sesi duymak için ekrana bir kez dokun'));vcAnalyse(id,e.streams[0])};
+  pc.onconnectionstatechange=()=>{const st=pc.connectionState;if(st==='connected'||st==='disconnected')render();
+    if(st==='failed'){vcDrop(id);if(VC.pid<id)setTimeout(()=>{if(VC.on&&!VC.pcs[id])vcPeer(id,true)},2500);else vcSend(id,'retry',{})}};
+  if(init)pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>vcSend(id,'offer',pc.localDescription)).catch(()=>{});
+  return pc}
+async function vcMsg(m){if(!VC.on||!m||!m.f)return;const id=m.f;let d;try{d=JSON.parse(m.d)}catch(e){return}let pc=VC.pcs[id];
+  try{if(m.t==='offer'){if(pc&&pc.signalingState!=='stable'){vcDrop(id);pc=null}if(!pc)pc=vcPeer(id,false);await pc.setRemoteDescription(d);const a=await pc.createAnswer();await pc.setLocalDescription(a);vcSend(id,'answer',pc.localDescription);vcFlush(pc)}
+    else if(m.t==='answer'){if(pc&&pc.signalingState==='have-local-offer'){await pc.setRemoteDescription(d);vcFlush(pc)}}
+    else if(m.t==='ice'){if(!pc){(VC.pend[id]=VC.pend[id]||[]).push(d);return}if(pc.remoteDescription&&pc.remoteDescription.type)pc.addIceCandidate(d).catch(()=>{});else pc._q.push(d)}
+    else if(m.t==='retry'&&VC.pid<id){vcDrop(id);vcPeer(id,true)}}catch(e){}}
+function vcFlush(pc){(pc._q||[]).forEach(c=>pc.addIceCandidate(c).catch(()=>{}));pc._q=[]}
+function vcDrop(id){const pc=VC.pcs[id];if(pc){try{pc.close()}catch(e){}delete VC.pcs[id]}const a=VC.auds[id];if(a){try{a.srcObject=null;a.remove()}catch(e){}delete VC.auds[id]}delete VC.an[id];delete VC.lv[id]}
+function vcLeave(quiet){if(!VC.on)return;VC.on=false;VC.unsubs.forEach(f=>{try{f()}catch(e){}});VC.unsubs=[];Object.keys(VC.pcs).forEach(vcDrop);
+  if(VC.stream)VC.stream.getTracks().forEach(t=>t.stop());VC.stream=null;clearInterval(VC.tm);VC.an={};VC.lv={};try{VC.ctx&&VC.ctx.close()}catch(e){}VC.ctx=null;
+  document.querySelectorAll('.talk').forEach(e=>e.classList.remove('talk'));if(!quiet){toast('Sesli sohbetten çıktın');render()}}
+function vcMic(){VC.mic=!VC.mic;if(VC.stream)VC.stream.getAudioTracks().forEach(t=>t.enabled=VC.mic);render()}
+function vcDeaf(){VC.deaf=!VC.deaf;Object.values(VC.auds).forEach(a=>{a.muted=VC.deaf;if(!VC.deaf)a.play().catch(()=>{})});render()}
+function vcAnalyse(id,st){if(!VC.ctx)return;try{const src=VC.ctx.createMediaStreamSource(st),an=VC.ctx.createAnalyser();an.fftSize=512;src.connect(an);VC.an[id]={an,buf:new Uint8Array(an.fftSize)}}catch(e){}}
+function vcLevels(){if(!VC.on||!G)return;Object.entries(VC.an).forEach(([id,o])=>{o.an.getByteTimeDomainData(o.buf);let m=0;for(let i=0;i<o.buf.length;i+=4){const v=Math.abs(o.buf[i]-128);if(v>m)m=v}
+    const talk=m>10&&(id!==VC.pid||VC.mic)&&(id===VC.pid||!VC.deaf);VC.lv[id]=talk});vcPaint()}
+function vcPaint(){if(!G||!G.seats)return;G.seats.forEach((p,s)=>{const on=!!VC.lv[safe(p.id)];
+    const els=s===mySeat?document.querySelectorAll('.stage .who2'):document.querySelectorAll(`.pl[data-s="${s}"]`);els.forEach(e=>e.classList.toggle('talk',on))});
+  document.querySelectorAll('.gate .prow').forEach((r,i)=>{const p=G.seats[i];r.classList.toggle('talk',!!(p&&VC.lv[safe(p.id)]))})}
 const mailRead=()=>ls.get('okey101:mail1')==='1';
 let lobbyView='main',botSel=[true,true,true];
 const P=(x0,y0,x1,y1)=>`left:${(x0/15.36).toFixed(2)}%;top:${(y0/10.24).toFixed(2)}%;width:${((x1-x0)/15.36).toFixed(2)}%;height:${((y1-y0)/10.24).toFixed(2)}%`;
@@ -1240,6 +1296,7 @@ function renderRoom2(){const host=isHost(),n=N(),o=O(),tm=O().sahne||sceneId,pw=
   app.innerHTML=`<div class="gatewrap g3" style="--gbg:var(--goda)"><div class="gate g3 oda">
    <button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1140,15,1298,78)}"></button><button class="hot" data-a="pop" data-p="gset" aria-label="Ayarlar" style="${P(1300,15,1362,78)};border-radius:50%"></button><button class="hot" data-a="leave" aria-label="Odadan çık" title="Odadan çık" style="${P(1377,15,1440,78)};border-radius:50%"></button><button class="hot" data-a="chat" aria-label="Sohbet" title="Sohbet" style="${P(1452,15,1515,78)};border-radius:50%"></button><button class="hot" data-a="lapp" aria-label="Uygulama yakında" style="${P(1336,92,1514,157)}"></button>
    ${mailRead()?`<i class="bdcov" style="${P(1494,11,1518,35)}"></i>`:''}<button class="gback tm" data-a="pop" data-p="gtema" style="${P(34,92,360,136)}">🎨 Tema: ${esc(scName(tm))}${host?'':' 🔒'}</button>
+   ${vcAvail()?`<div class="vcbar" style="${P(34,146,420,192)}">${VC.on?'<span>🎙️ Sesli sohbet</span>':''}${vcBtns()}</div>`:''}
    <div class="rinfo" style="${P(470,326,890,362)}">Oda <b>${esc(G.code)}</b> · ${G.lock?(pw?`🔒 Şifre: <b>${esc(pw)}</b>`:'🔒 Şifreli'):'🔓 Açık oda'} <button data-a="copy">🔗 Davet linki</button></div>
    ${SEG.map(([k,l,vs],ri)=>vs.map(([v,t],ci)=>`<button class="tg${o[k]===v?' on':''}" data-a="opt" data-k="${k}" data-v="${v}" ${host&&!(k==='mod'&&lockMod)?'':'disabled'} style="${P(...ROOM_TG[ri][ci])}">${t}</button>`).join('')).join('')}
    <select class="gsel lt" data-o="elSayisi" aria-label="El sayısı" ${host?'':'disabled'} style="${P(710,703,849,747)}">${[1,2,3,4,5,6,7,8,9,10,11].map(k=>`<option value="${k}" ${o.elSayisi===k?'selected':''}>${k} el</option>`).join('')}</select>
@@ -1316,7 +1373,7 @@ function renderGame(){{const t=O().sahne;if(t&&t!==sceneId&&SCENES.some(x=>x.id=
   const pairArea=G.melds.some(m=>m.t==='pair'&&m.o!==mySeat);
   const lv=mySeat>=0?rackLive():{total:0,pairs:0,ok:new Map(),mode:'per'};
   const rack=layout?`<div class="rack">${layout.s.map((id,i)=>`<div class="slot" data-i="${i}">${id!==null?tileHTML(id,(hintSet.has(id)?'hint ':'')+(lv.ok.get(id)==='pair'?'okp':lv.ok.has(id)?'ok':''),true):''}</div>`).join('')}</div>`:'';
-  app.innerHTML=`<div class="stage">${charsLayer(L,T,R)}<div class="rot">Daha rahat oynamak için telefonu yan çevir</div><div class="bar"><span class="info">${online?'Oda '+esc(G.code)+' · ':''}${n} Oyuncu</span><span class="md">${o.mod==='esli'?'Eşli':'Tek'} • ${yd?'Yardımlı':'Yardımsız'} • ${o.katla?'Katlamalı':'Katlamasız'} • El: ${G.round}/${o.elSayisi}</span><span class="gi">Gösterge${tileHTML(G.ind,'sm')} • Okey${tileHTML(okeyId(),'sm')}</span><span class="row btns" style="gap:6px">${chatBtn()}<button class="mini" data-a="rules" title="Kurallar">📖</button><button class="mini" data-a="hist" title="El el puan tablosu">📊 Skor</button><button class="mini" data-a="set" title="Ayarlar">⚙️</button></span>${showSet?`<div class="setm"><button class="mini" data-a="snd">${snd?'🔊 Ses açık':'🔇 Ses kapalı'}</button><button class="mini lockd" data-a="scn" title="Tema oda kurulurken seçilir">🎨 Sahne 🔒</button><button class="mini lockd" data-a="chrlock" aria-disabled="true">🔒 Karakterler <small>Yakında gelecek</small></button><button class="mini" data-a="leave">🚪 Masadan kalk</button></div>`:''}</div>
+  app.innerHTML=`<div class="stage">${charsLayer(L,T,R)}<div class="rot">Daha rahat oynamak için telefonu yan çevir</div><div class="bar"><span class="info">${online?'Oda '+esc(G.code)+' · ':''}${n} Oyuncu</span><span class="md">${o.mod==='esli'?'Eşli':'Tek'} • ${yd?'Yardımlı':'Yardımsız'} • ${o.katla?'Katlamalı':'Katlamasız'} • El: ${G.round}/${o.elSayisi}</span><span class="gi">Gösterge${tileHTML(G.ind,'sm')} • Okey${tileHTML(okeyId(),'sm')}</span><span class="row btns" style="gap:6px">${chatBtn()}<button class="mini" data-a="rules" title="Kurallar">📖</button><button class="mini" data-a="hist" title="El el puan tablosu">📊 Skor</button>${vcBtns()}<button class="mini" data-a="set" title="Ayarlar">⚙️</button></span>${showSet?`<div class="setm"><button class="mini" data-a="snd">${snd?'🔊 Ses açık':'🔇 Ses kapalı'}</button><button class="mini lockd" data-a="scn" title="Tema oda kurulurken seçilir">🎨 Sahne 🔒</button><button class="mini lockd" data-a="chrlock" aria-disabled="true">🔒 Karakterler <small>Yakında gelecek</small></button><button class="mini" data-a="leave">🚪 Masadan kalk</button></div>`:''}</div>
   <div class="tbl">
    ${cdHTML(corner.tl,'tl')}<div class="a-top">${T!=null?plHTML(T,'top'):''}</div>${cdHTML(corner.tr,'tr')}
    <div class="a-l">${L!=null?plHTML(L,''):''}</div>
@@ -1509,7 +1566,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-09-48';
+const BUILD='2026-12-09-49';
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
@@ -1563,6 +1620,10 @@ app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');
    case'popx':{const pp=el.closest('.gpop');if(pp)pp.classList.remove('on');break}
    case'lscene':setSavedOpt('sahne',el.dataset.v);setScene(el.dataset.v);break;
    case'leaveq':if(confirm(online?'Masadan kalkmak istediğine emin misin? Yerine bot oynar.':'Oyundan çıkıp ana menüye dönmek istiyor musun?')){lobbyView='main';leaveRoom()}break;
+   case'vcj':vcJoin();break;
+   case'vcm':vcMic();break;
+   case'vcd':vcDeaf();break;
+   case'vcl':vcLeave();break;
    case'lapp':toast('🎮 Dream 101 Okey mobil uygulaması yakında!');break;
    case'join':if(name())enterRoom(el.dataset.c);break;
    case'leave':leaveRoom();break;
