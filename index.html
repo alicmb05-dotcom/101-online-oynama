@@ -1140,10 +1140,10 @@ function showGift(m){const c=GIFTS[m.c],it=c&&c.items[m.i];if(!it||!G)return;
 /* ===== Mobil yatay mod: dönme uyarısı, tam ekran + yatay kilit (destekleyen tarayıcılarda) ===== */
 (function(){const ov=document.createElement('div');ov.id='rotOv';ov.setAttribute('role','alert');ov.innerHTML='<div><span class="ri">📱</span><b>Daha rahat oynamak için telefonu yatay çevirin</b><small>Yatay çevirince oyun otomatik açılır</small></div>';document.body.appendChild(ov);
   const coarse=matchMedia('(pointer:coarse)').matches;let tried=false;
-  const goLand=()=>{if(!coarse||document.fullscreenElement||document.webkitFullscreenElement)return;if(tried&&!matchMedia('(orientation:portrait)').matches)return;tried=true;const d=document.documentElement;
+  let fsTries=0;const goLand=()=>{if(!coarse||document.fullscreenElement||document.webkitFullscreenElement||fsTries>=2||(drag&&drag.moved))return;fsTries++;const d=document.documentElement;
     try{const pr=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):d.webkitRequestFullscreen?d.webkitRequestFullscreen():null;
       Promise.resolve(pr).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}};
-  addEventListener('pointerdown',goLand,{passive:true});addEventListener('click',goLand,{passive:true});
+  addEventListener('click',()=>setTimeout(goLand,60),{passive:true});
   const fix=()=>{document.documentElement.style.setProperty('--vh',innerHeight*0.01+'px');if(G)requestAnimationFrame(()=>{try{render()}catch(e){}})};
   addEventListener('orientationchange',()=>setTimeout(fix,250));})();
 function render(){if(drag&&drag.moved){needRender=true;return}needRender=false;document.body.classList.toggle('ingame',!!(G&&G.status!=='lobby'));updRot();try{presStart();presTick()}catch(e){}
@@ -1262,7 +1262,7 @@ function renderLobby(){if(lobbyView==='bots')return renderBots();const off=!fdb,
   renderRooms()}
 function renderRooms(){const ul=document.getElementById('rooms');if(!ul)return;
   ul.innerHTML=!fdb?'<li class="empty" style="width:100%">Bağlantı yok</li>':rooms.length?rooms.map(r=>{const o=Object.assign({},DEF,r.opt||{});return`<li><span>${r.lock?'🔒 ':''}<b>${esc(r.code)}</b> · ${esc(r.seats?.[0]?.name||'?')} · ${(r.seats||[]).length}/4 · ${o.mod==='esli'?'Eşli':'Tek'}, ${o.katla?'katlamalı':'katlamasız'}</span><button class="btn" data-a="join" data-c="${esc(r.code)}" ${(r.seats||[]).length>=4?'disabled':''}>${r.lock?'Şifreyle katıl':'Katıl'}</button></li>`}).join(''):'<li class="empty" style="width:100%">Şu an açık oda yok. İlk odayı sen kur.</li>'}
-function renderRoom(){if(online)return renderRoom2();const host=isHost(),n=N(),o=O();
+function renderRoom(){if(online)return renderRoom2();if(G&&!online){leaveRoom(true);lobbyView='bots';return renderLobby()}const host=isHost(),n=N(),o=O();
   app.innerHTML=`<section class="card">${online?`<p class="sub" style="margin:0">Oda kodu</p><div class="row"><span class="code">${esc(G.code)}</span><button class="btn pri" data-a="copy">Davet linkini kopyala</button></div>
   <p class="sub" style="word-break:break-all;margin-top:6px">${esc(invLink(G.code))}</p>${G.lock?`<div class="note lockinfo">🔒 <b>Şifreli oda</b>${host&&ls.get('okey101:pw:'+G.code)?` · Şifre: <b class="pwv">${esc(ls.get('okey101:pw:'+G.code))}</b> <small>(arkadaşlarına linkle birlikte bu şifreyi ver)</small>`:' · Bu odaya sadece şifreyi bilenler girebilir'}</div>`:'<div class="note lockinfo">🔓 Açık oda · Linki olan herkes katılabilir</div>'}`:'<h1 style="font-size:30px">Botlarla masa</h1>'}
   <p class="sub">${n}/4 oyuncu${o.mod==='esli'?' · 1. ile 3., 2. ile 4. oyuncu eş':''}</p>
@@ -1509,7 +1509,7 @@ chatEl.addEventListener('submit',e=>{e.preventDefault();const inp=chatEl.querySe
   else{chatMsgs.push(Object.assign({id:'l'+m.at},m));chatChanged()}});
 
 /* ---------- otomatik güncelleme ---------- */
-const BUILD='2026-12-09-46';
+const BUILD='2026-12-09-48';
 function checkUpdate(){if(!/github\.io$/.test(location.hostname))return;if(G&&G.status==='playing'&&myTurn())return;
   fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const BUILD='([^']+)'/);
     if(m&&m[1]!==BUILD){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}
